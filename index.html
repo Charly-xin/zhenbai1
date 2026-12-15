@@ -563,6 +563,41 @@ body.walking:has(#zbScore:not([hidden])) #courtPlay{bottom:8px;font-size:12px;pa
 }
 </style>
 <style>
+#zbFitness{position:fixed;bottom:25px;left:28px;display:flex;align-items:center;gap:9px;padding:9px 13px;color:white;background:#133b34e8;border:1px solid #ffffff47;border-radius:14px;font:600 13px/1.3 system-ui;pointer-events:none;font-variant-numeric:tabular-nums}
+#zbFitness b{font-size:12px;min-width:33px;text-align:right}
+#zbFitness i,#zbPower i{position:relative;display:block;background:#ffffff32;border-radius:8px;width:124px;height:8px}
+#zbFitness u,#zbPower u{border-radius:8px;display:block;height:100%;background:#85e9bd;transform-origin:left}
+#zbFitness.low u{background:#ffbc66}
+#zbFitness.tired u{background:#ff9471}
+#zbFitness.tired{color:#ffd4bd}
+#zbNearby #zbPower{width:210px;display:block;box-sizing:border-box;background:#103330f5;border-radius:15px;padding:10px 14px 14px;box-shadow:0 4px 12px #122e2533}
+#zbPower i{height:10px;width:100%;margin-top:9px}
+#zbPower u{background:#f8c569}
+#zbPower b,#throwTarget{width:7.4%;position:absolute;top:-3px;bottom:-3px;border-radius:4px;background:#65e0a4de;border:1px solid #effff4;transform:translateX(-50%);box-shadow:0 0 0 1px #17392d}
+#zbPower strong{display:block;font:600 13px/1.3 system-ui;text-align:center}
+#zbNearby #zbAlt,#throwAction{touch-action:none;-webkit-touch-callout:none;user-select:none}
+#zbNearby:has(#zbPower:not([hidden])) #zbAlt{background:#ad4922}
+#zbNearby:has(#zbPower:not([hidden])) #zbDo{background:#2b4940}
+@media(max-height:540px),(any-pointer:coarse),(max-width:810px){
+ #zbFitness{padding:5px 10px;gap:6px;font-size:11px;left:14px;bottom:153px}
+ #zbFitness i{width:78px;height:6px}
+ #zbFitness b{font-size:11px}
+ #zbNearby #zbPower{padding:7px 12px 10px}
+ #zbPower strong{font-size:12px}
+}
+@media(max-height:540px){
+ #zbFitness{bottom:9px;left:10px}
+ body.walking:not(.inMatch) #zbNearby:has(#zbPower:not([hidden])){bottom:14px;right:108px;left:auto;transform:none;align-items:flex-end}
+}
+
+#zbHall{color:#204942;border:0;border-radius:22px;width:min(315px,88vw);padding:19px 23px;max-height:94dvh;background:#fffcf5}
+#zbHall::backdrop{background:#0b231f82}
+#zbHall h3{margin:0 0 12px;font-size:21px}
+#zbHall label,#zbHall div{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;font-size:14px}
+#zbHall select,#zbHall button{font:inherit;border-radius:11px;padding:9px 12px;color:#224c45;border:1px solid #b6ccc3;background:#edf4ef;width:72%}
+#zbHall #zbHallGo{width:100%;background:#205847;color:white;margin-top:14px;font-weight:600}
+#zbNight:not([hidden]){position:fixed;inset:0;background:radial-gradient(ellipse at 53% 50%,#132a532e,#0a1739b8);z-index:3;pointer-events:none}
+
 body.turned{position:fixed;inset:0 auto auto 0;width:var(--screen-w);height:var(--screen-h);
   transform-origin:0 0;transform:var(--turn-offset) rotate(var(--turn-angle))}
 /* A modal lives in the browser's top layer, outside the transformed body. */
@@ -653,6 +688,7 @@ a.zbOriginal{text-decoration:underline;text-underline-offset:2px;color:#165646}
 <button id="sportOpen" class="glass"><svg viewBox="0 0 24 24"><path d="M5 12Q3 7 8 4a7 7 0 0 1 10 9q-1 3-6 3l-6 6-3-3 5-5Z"/><path d="m6 10 7 6"/><circle cx="19" cy="19" r="2.5"/></svg>AI 对打</button>
 <audio id="trackAudio" src="https://xia-0306.github.io/zhenbai/media/track-run.m4a" preload="none" loop></audio>
 <div id="walkUI" hidden>
+ <div id="zbFitness" aria-label="体力"><span id="zbFitLabel">体力</span><i><u id="zbFitFill"></u></i><b id="zbFitText">100%</b></div>
   <section id="lapHUD" hidden aria-label="跑操任务">
     <svg viewBox="-55 -100 110 200" aria-hidden="true">
       <rect x="-42" y="-86" width="84" height="172" rx="42" stroke="#d37755" stroke-width="13"/>
@@ -1132,7 +1168,7 @@ function buildCampus(T) {
   const root=new T.Group(), scale=.525, pi=Math.PI, sin=Math.sin, cos=Math.cos;
   // Keep rendering anchors in metres. They do not change the static GLB.
   root.userData.planting=[];root.userData.lamps=[];root.userData.pitches=[];
-  root.userData.courts=[];root.userData.doors=[];root.userData.schools=[];
+  root.userData.courts=[];root.userData.doors=[];root.userData.schools=[];root.userData.halls=[];root.userData.dorms=[];
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.89,side:T.DoubleSide});
   let seed=1213;
   function random(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
@@ -1517,7 +1553,26 @@ function buildCampus(T) {
     const depth=front-back, mid=(front+back)/2, span=w-10;
     const rail=railMetal, recess='#364f5b';
     const balconyBase=1.5+h+.42;
-    if(dorm)opening.part(0,edge-inset/2,span,inset,2.7,balconyBase-2.7,wall);
+    if(dorm){
+      opening.part(0,edge-inset/2,span,inset,2.7,balconyBase-2.7,wall);
+      const hall=root.userData.halls.at(-1);
+      for(let j=1;j<floors;j++){
+        const deck=2.68+h*j;
+        box(0,(back+front-13.55)/2,span,front-back+13.55,deck-.46,.46,'#e1d6bf');
+        for(let k=0;k<=bays;k++)box((k-bays/2)*pitch,back-6.72,.32,13.45,deck,h-.46,wall);
+        for(let k=0;k<bays;k++){
+          const x=(k+.5-bays/2)*pitch,door=x-pitch*.32;
+          const a=x-pitch/2,b=x+pitch/2;
+          box((a+door-1.18)/2,back,door-1.18-a,.26,deck,5,wall);
+          box((b+door+1.18)/2,back,b-door-1.18,.26,deck,5,wall);
+          box(x,back,pitch,.26,deck+5,h-5.46,wall);
+          for(const dir of [-1,1])box(door+dir*1.22,back,.1,.36,deck,5,metal);
+          const id=root.userData.dorms.length;
+          root.userData.dorms.push({id,dorm:true,building:hall.id,school:hall.title,num:(j+1)*100+k+1,
+            x:(ox+door-730)*scale,mid:(ox+x-730)*scale,z:(oz+back-738)*scale,y:deck*scale,half:pitch*.5*scale})
+        }
+      }
+    }
     for(let j=0;j<floors;j++){
       const y=1.5+j*h, deck=y+1.18;
       const pane=pick([glass,'#4e7080','#526e78']);
@@ -1549,8 +1604,8 @@ function buildCampus(T) {
           continue
         }
         const door=x-pitch*.32, win=x+1.48, sill=dorm?.24:1.72;
-        if(dorm)box(door,back+.09,2.44,.25,deck,4.99,recess);
-        if(dorm)box(door,back+.24,2.04,.12,deck+.26,4.52,pane);
+        
+        
         box(win,back+.11,pitch-4.63,.27,deck+sill,4.9-sill,pane);
         box(win,back+.29,.24,.15,deck+sill,4.9-sill,wall);
         box(win,back+.28,pitch-4.6,.14,deck+3.94,.13,metal);
@@ -1561,7 +1616,7 @@ function buildCampus(T) {
           box(x,front,width,.32,deck+1.28,.14,white);
           box(x,front,width,.19,deck+2.01,.16,rail);
           for(let t=-2;t<=2;t++)box(x+t*width/5,front,.11,.14,deck+1.42,.59,rail);
-          for(const s of sides)box(x+s*(width-.4)/2,mid,.4,depth,deck,2.18,wall)
+          if(k===0||k===bays-1)box(Math.sign(x)*(span/2-.1),mid,.2,depth,deck,2.18,wall)
         }else if(!(links[Math.sign(x)]>j && Math.abs(x)>=w/2-linkWidth)){
           box(x,front,.15,.15,deck+1.83,.24,rail)
         }
@@ -1570,7 +1625,7 @@ function buildCampus(T) {
     for(let k=0;k<=bays;k++){
       const x=(k-bays/2)*pitch, accent=k%3===0||k===bays;
       if(dorm){
-        box(x,mid,1.13,depth-.34,balconyBase,floors*h+1.5-balconyBase,accent?brick:wall)
+        box(x,front-.04,1.13,.46,balconyBase,floors*h+1.5-balconyBase,accent?brick:wall)
       }else{
         const end=k===0||k===bays;
         const overDoor=Math.abs(x)<entranceWidth/2;
@@ -1823,10 +1878,21 @@ function buildCampus(T) {
       part(0,0,w+6,d+5,.16,1.15,'#b4ad9f');
       part(0,0,w+2,d+2,1.31,1.4,'#958b80');
       // Keep the wall core behind the brick end panels in the close side views.
-      part(0,-inset/2,dorm?w-.4:w,d-inset,2.7,H-2.7,home?'#f2d9b7':wall);
+      if(dorm){
+        const id=root.userData.halls.length;
+        root.userData.halls.push({id,title:id===4?'宿舍长楼':'宿舍 '+(id+1)+' 栋',x:(x-730)*scale,z:(z-738)*scale,depth:d*scale/2});
+        part(0,-inset/2,w-.4,d-inset,2.7,h+1.5-2.7,wall);
+        const back=d/2-inset-13.4;
+        box(0,(back-d/2)/2,w-.4,d/2+back,h+1.5,H-h-1.5,wall);
+        // Keep the ground-level covered passage and its original exterior.
+        box(0,d/2-2.4,5.6,2.5,.21,5.3,'#485658');
+        box(0,d/2-1.12,4.9,.12,.26,4.72,'#a0b7b6');
+        box(0,d/2-1.04,.065,.07,.26,4.72,'#475b62');
+        box(2.16,d/2-1.02,.29,.12,2.18,.55,'#e6bb6c')
+      }else part(0,-inset/2,w,d-inset,2.7,H-2.7,home?'#f2d9b7':wall);
       for(let s of sides){
         let edge=s*d/2;
-        part(s*(w/2-4.3),0,8.6,d+.65,2,H-3,brick);
+        part(s*(w/2-(dorm?2.5:4.3)),0,dorm?5:8.6,d+.65,2,H-3,brick);
         part(s*(w/2+.21),0,.6,d*.56,2,H-2,cream);
         if(s>0&&dorm){
           southFacade(w,edge,floors,h,bays,pitch,inset,links.south,opening);
@@ -3092,6 +3158,7 @@ function createWalker(T){
   shadow.rotation.x=-Math.PI/2;shadow.scale.set(.29,.19,1);
   let phase=0,gait=0;
   function pose(dt,distance,running,air=0,kick=0){
+    hips.position.x=hips.position.z=0;hips.rotation.set(0,0,0);shadow.visible=true;
     head.rotation.x=0;
     const tuck=T.MathUtils.smoothstep(air,0,.58);
     shadow.position.y=.012-air;
@@ -3271,7 +3338,24 @@ function createWalker(T){
       for(const {arm,elbow,s} of limbs){arm.rotation.x=.76;arm.rotation.z=.03*s;elbow.rotation.x=.88}
     }
   }
-  return {greet,root,pose,setSeason,racketPlayer,throwPose,playPose}
+  function bunkPose(side,x,z,u,sleeping){
+    shadow.visible=false;
+    const transfer=T.MathUtils.smoothstep(u,.72,1),swing=Math.sin(u*8*Math.PI);
+    hips.position.set(x-side*.92*(1-transfer),.866+1.19*Math.min(1,u/.8)-.08*transfer,z+.695*(1-transfer));
+    hips.rotation.y=-side*Math.PI*.5+transfer*side*Math.PI;
+    torso.rotation.x=-.13*(1-transfer);
+    for(const {s,thigh,knee,shoe,arm,elbow} of limbs){
+      thigh.rotation.x=(.4+s*.38*swing)*(1-transfer)+1.52*transfer;
+      knee.rotation.x=-thigh.rotation.x;shoe.rotation.x=0;
+      arm.rotation.set((2.14+s*.46*swing)*(1-transfer)+.42*transfer,0,s*.08);elbow.rotation.x=.43
+    }
+    if(sleeping){
+      hips.rotation.set(Math.PI/2,Math.PI,0,'YXZ');hips.position.y=2.035+.009*Math.sin(performance.now()*.0027);
+      torso.rotation.set(0,0,0);
+      for(const {thigh,knee,arm,elbow} of limbs){thigh.rotation.x=knee.rotation.x=0;arm.rotation.x=.04;elbow.rotation.x=.18}
+    }
+  }
+  return {greet,root,pose,setSeason,racketPlayer,throwPose,playPose,bunkPose}
 }
 
 </script><script>
@@ -3425,8 +3509,76 @@ if(typeof module!=='undefined')module.exports=createFootballs;
 
 </script><script>
 // Local sport simulation, in metres and milliseconds. No rendering dependencies.
+const campusPlay=(()=>{
+  const clip=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+  const slopes={foot:.26,basket:.036,table:.26,bird:.18};
+  function chance(kind,d,smash=false,pass=false){
+    return clip((smash?.5:.8)-Math.max(0,d)*(pass?(kind==='foot'?.019:.036):slopes[kind]))
+  }
+  function meter(ms){const t=(Math.max(ms,0)/1480)%2;return t<=1?t:2-t}
+  function guide(f,p){
+    const hoop=f.hoops.reduce((a,h)=>dist(a,p)<dist(h,p)?a:h),d=dist(p,hoop);
+    return {hoop,d,angle:d>.001?Math.atan2(hoop.x-p.x,p.z-hoop.z):hoop.side<0?0:Math.PI,
+      target:clip(.135+.051*d,.135,.965),value:d>(12.3+.27)*.525+.0005?3:2,base:chance('basket',d)}
+  }
+  // Sample a launch vector, then let the hoop and backboard resolve each contact.
+  function shoot(b,f,p,power,random=Math.random){
+    const {hoop:h,d,angle,target,value,base}=guide(f,p);
+    const dx=Math.sin(angle),dz=-Math.cos(angle);
+    const run=Math.max(.91,d-.33),delta=power-target;
+    const miss=Math.sign(delta)*Math.max(0,Math.abs(delta)-.037);
+    const u=random(),phi=2*Math.PI*random(),edge=clip((u-base)/Math.max(.001,1-base));
+    const scatter=u<base?.102*Math.sqrt(u/base):edge<.61?.335+.145*edge/.61:.67+1.01*(edge-.61)/.39;
+    const cross=scatter*Math.sin(phi)+miss*4.6*Math.cos(phi);
+    const length=run+miss*13.8+scatter*Math.cos(phi);
+    b.x=h.x-dx*run;b.z=h.z-dz*run;b.y=f.y+1.9;
+    const peak=h.y+.62+Math.min(2.95,run*.207)+.98*miss;
+    const vy=Math.sqrt(2*9.81*(peak-b.y));
+    const duration=vy/9.81+Math.sqrt(2*Math.max(0,peak-h.y)/9.81);
+    const range=Math.max(.08,length);
+    b.vx=(dx*range-dz*cross)/duration;b.vz=(dz*range+dx*cross)/duration;b.vy=vy*(1-.32*clip(-miss*2.55));
+    Object.assign(b,{hoop:h,scored:false,rim:false,board:false,landed:false,value,power,delta,age:0,rest:false,owner:-1});
+    return angle
+  }
+  function contact(b,prev,r){
+    const h=b.hoop;
+    if(!h||b.landed||b.scored)return false;
+    const x=b.x-h.x,z=b.z-h.z,dy=b.y-h.y,d=Math.hypot(x,z);
+    const gap=d-h.r,n=Math.hypot(gap,dy),clearance=r+.022;
+    if(n<clearance&&n>.00001&&d>.00001){
+      const nx=x/d*gap/n,ny=dy/n,nz=z/d*gap/n;
+      const normal=b.vx*nx+b.vy*ny+b.vz*nz;
+      if(normal<0){
+        b.rim=true;
+        const push=clearance-n+.0001;
+        b.x+=nx*push;b.y+=ny*push;b.z+=nz*push;
+        b.vx=(b.vx-1.64*normal*nx)*.93;b.vy=(b.vy-1.64*normal*ny)*.93;b.vz=(b.vz-1.64*normal*nz)*.93
+      }
+    }
+    if(Math.abs(x)<.92+r&&dy>-.17-r&&dy<.94+r&&
+       (h.boardZ-b.z)*h.side<r&&b.vz*h.side>0&&Math.abs(h.boardZ-b.z)<r){
+      b.z=h.boardZ-h.side*r;b.vz*=-.62;b.board=true
+    }
+    if(prev>h.y&&b.y<=h.y&&b.vy<0&&dist(b,h)<h.r-r+.005){
+      b.scored=true;b.vx*=.12;b.vz*=.12;b.vy*=.77;return true
+    }
+    return false
+  }
+  const result=b=>b.scored?(b.rim?'颠进篮筐':b.board?'打板命中':'空心命中'):
+    (b.rim?'打铁弹出':b.board?'打板未进':'三不沾')+(b.delta<-.037?' · 力度不足':b.delta>.037?' · 力度偏大':'');
+  function stamina(){
+    let fuel=5,spent=false;
+    return {ready:()=>!spent&&fuel>0,full:()=>fuel===5,advance(dt,running){
+      if(running&&!spent){fuel=Math.max(0,fuel-dt);if(fuel<.00001){spent=true;fuel=0}}
+      else{fuel=Math.min(5,fuel+dt*.8);if(fuel>=1.25)spent=false}
+      return {fuel,spent}
+    }}
+  }
+  return {chance,meter,guide,shoot,contact,result,stamina}
+})();
+
 function createThrowGame({pit,courts}){
-  const gravity=9.81,period=2400,chargeTime=1450;
+  const gravity=9.81,period=2400;
   const balls=[],clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   let shared=false;
   let held=null,pressed=null,picked=0,score=0;
@@ -3459,55 +3611,24 @@ function createThrowGame({pit,courts}){
       const level=phase<.44?0:phase<.74?1:phase<.92?2:3;
       return {phase,level}
     }
-    return {phase:pressed===null?0:clamp((now-pressed)/chargeTime,0,1)}
+    return {phase:pressed===null?0:campusPlay.meter(now-pressed)}
   }
   function aim(p,yaw){
     const field=held.field;
     if(held.put)return {angle:yaw};
-    const [a,b]=field.hoops;
-    const dot=h=>(h.x-p.x)*Math.sin(yaw)-(h.z-p.z)*Math.cos(yaw);
-    const hoop=dot(a)>=dot(b)?a:b;
-    const angle=Math.atan2(hoop.x-p.x,p.z-hoop.z);
-    const d=Math.max(.1,Math.hypot(hoop.x-p.x,hoop.z-p.z)-.4);
-    // Fixed release angle except close to the basket. Solve the same arc
-    // for the marker only. Actual speed always comes from the button hold.
-    const rise=hoop.y-field.y-1.84;
-    const slope=Math.max(1.45,2.45*rise/d);
-    const desired=Math.sqrt(gravity*d*d*(1+slope*slope)/(2*(d*slope-rise)));
-    return {angle,hoop,d,slope,target:(desired-4.6)/9.5}
+    return campusPlay.guide(field,p)
   }
   function launch(p,yaw,now){
     const b=held,guide=aim(p,yaw),{phase,level}=meter(now);
-    const dx=Math.sin(guide.angle),dz=-Math.cos(guide.angle);
-    const gradient=b.put?.83:guide.slope;
-    const v=b.put?[5.4,8.7,11.1,13.2][level]:4.6+9.5*phase;
-    const speed=v/Math.hypot(1,gradient);
-    b.x=p.x+.4*dx;b.z=p.z+.4*dz;b.y=b.field.y+1.84;
-    b.x0=b.x;b.z0=b.z;b.vx=dx*speed;b.vz=dz*speed;b.vy=speed*gradient;
+    if(b.put){
+      const speed=[5.4,8.7,11.1,13.2][level]/Math.hypot(1,.83);
+      const dx=Math.sin(guide.angle),dz=-Math.cos(guide.angle);
+      b.x=p.x+.4*dx;b.z=p.z+.4*dz;b.y=b.field.y+1.84;
+      b.x0=b.x;b.z0=b.z;b.vx=dx*speed;b.vz=dz*speed;b.vy=speed*.83
+    }else campusPlay.shoot(b,b.field,p,phase);
     b.until=now+(b.put?5000:8000);b.last=now;b.state='flying';
-    b.hoop=guide.hoop;
-    b.shotValue=!b.put&&b.hoop&&Math.hypot(p.x-b.hoop.x,p.z-b.hoop.z)>(12.3+.27)*.525+.0005?3:2;
     pressed=null;held=null;
     return {b,phase,level,angle:guide.angle}
-  }
-  function hoopContact(b,previousY,events){
-    const h=b.hoop,dx=b.x-h.x,dz=b.z-h.z,dy=b.y-h.y;
-    const d=Math.hypot(dx,dz);
-    if(previousY>h.y&&dy<=0&&d<h.r-b.r&&!b.scored&&!b.landed){
-      b.scored=true;score+=b.shotValue;events.push({b,text:b.shotValue+' 分命中！ · 累计 '+score+' 分'})
-    }
-    // Rim as a torus and a flat backboard. Reverse only the incoming normal.
-    const gap=d-h.r,n=Math.hypot(gap,dy);
-    if(d>0&&n>0&&n<b.r+.022){
-      const nx=dx/d*gap/n,ny=dy/n,nz=dz/d*gap/n;
-      const vn=b.vx*nx+b.vy*ny+b.vz*nz;
-      if(vn<0){b.vx-=1.62*vn*nx;b.vy-=1.62*vn*ny;b.vz-=1.62*vn*nz}
-    }
-    if(Math.abs(dx)<.92+b.r&&dy>-.17-b.r&&dy<.94+b.r&&
-       (h.boardZ-b.z)*h.side<b.r&&b.vz*h.side>0&&Math.abs(h.boardZ-b.z)<b.r){
-      b.z=h.boardZ-h.side*b.r;b.vz*=-.66
-    }
-    if(b.scored&&dy<0&&dy>-.48){b.vx*=.83;b.vz*=.83}
   }
   function advance(now){
     const events=[];
@@ -3519,7 +3640,9 @@ function createThrowGame({pit,courts}){
       while(dt>0){
         const t=Math.min(1/180,dt),prev=b.y;
         b.x+=b.vx*t;b.z+=b.vz*t;b.y+=b.vy*t-.5*gravity*t*t;b.vy-=gravity*t;dt-=t;
-        if(!b.put)hoopContact(b,prev,events);
+        if(!b.put&&campusPlay.contact(b,prev,b.r)){
+          score+=b.value;events.push({b,text:campusPlay.result(b)+' · +'+b.value+' 分 · 累计 '+score+' 分'})
+        }
         const f=b.field;
         if(b.y<=f.y+b.r+.009){
           b.y=f.y+b.r+.009;
@@ -3529,7 +3652,7 @@ function createThrowGame({pit,courts}){
               events.push({b,text:'落点 '+Math.hypot(b.x-b.x0,b.z-b.z0).toFixed(2)+' 米'});
               b.state='rest';break
             }
-            if(!b.scored)events.push({b,text:'未命中 · 捡球再试'})
+            if(!b.scored)events.push({b,text:campusPlay.result(b)})
           }
           b.vy=b.vy<-.8?-b.vy*.57:0;
           const friction=b.vy?.59:.979;
@@ -3537,7 +3660,7 @@ function createThrowGame({pit,courts}){
           if(!b.vy&&Math.hypot(b.vx,b.vz)<.035){b.state='rest';break}
         }
         if(!b.put&&(Math.abs(b.x-f.x)>f.width/2||Math.abs(b.z-f.z)>f.depth/2)){
-          if(!b.landed)events.push({b,text:'篮球出界 · 已归位'});
+          if(!b.landed&&!b.scored)events.push({b,text:campusPlay.result(b)+' · 出界归位'});
           restore(b);break
         }
       }
@@ -3637,6 +3760,7 @@ function createThrowPlay(T,scene,data,view,turn,dirty){
     const {p,yaw,canPlay}=view(),now=performance.now();
     if(!canPlay||source!==null)return;
     const b=game.held;
+    if(key==='basket-key'&&(b||game.near(p))?.put)return;
     if(!b){
       const next=game.near(p);
       if(!next)return;
@@ -3678,6 +3802,7 @@ function createThrowPlay(T,scene,data,view,turn,dirty){
     drop.hidden=gauge.hidden=!held;
     result.hidden=!!held||!shown||now>=expires||shown.put&&!shown.until;
     if(!result.hidden)result.textContent=notice+(shown.put?' · '+Math.ceil((shown.until-now)/1000)+' 秒归位':'');
+    action.querySelector('kbd').textContent=(held||nearby)?.put?'G':'H';
     if(nearby)text.textContent=nearby.put?'捡起铅球':'捡起篮球';
     let angle=yaw;
     if(held){
@@ -3690,11 +3815,11 @@ function createThrowPlay(T,scene,data,view,turn,dirty){
         hint.textContent='指针到红区时最远';
         text.textContent='投掷铅球'
       }else{
-        label.textContent='篮筐 '+(guide.d+.4).toFixed(1)+' 米';
+        label.textContent=guide.value+' 分球 · '+guide.d.toFixed(1)+' 米 · 力度 '+Math.round(power.phase*100)+'%';
         target.hidden=guide.target>1;
         target.style.left=Math.min(100,Math.max(0,guide.target*100))+'%';
         force.style.transform='scaleX('+power.phase+')';
-        hint.textContent=guide.target>1?'太远了，靠近篮筐再投':'按住蓄力，到白线松手';
+        hint.textContent='基础 '+Math.round(guide.base*100)+'% · '+(Math.abs(power.phase-guide.target)<=.037?'松手！':'长按蓄力，绿区松手');
         text.textContent=game.charging?'松手投篮':'按住投篮'
       }
     }
@@ -3816,8 +3941,23 @@ function createRoam({T,scene,camera,campus,canvas,renderer,enterOverview,leaveOv
       if(aiming)pitch=put?(first?.13:.51):(first?-.16:.24);
       settle=.55
     },()=>{needsDraw=true});
+  let stamina=campusPlay.stamina(),tired=false;
+  function refreshFuel(seconds,spending){
+    const {fuel,spent}=stamina.advance(seconds,spending);
+    const amount=Math.round(fuel*20);
+    el('zbFitFill').style.transform='scaleX('+fuel/5+')';
+    const meter=el('zbFitness');
+    if(meter._amount!==amount||spent!==tired){
+      meter._amount=amount;
+      el('zbFitText').textContent=amount+'%';
+      el('zbFitLabel').textContent=spent?'恢复':'体力';
+      meter.classList.toggle('low',fuel<=1.5);
+      meter.classList.toggle('tired',spent)
+    }
+    tired=spent
+  }
   function clear(){
-    throwing.cancel();
+    roam.world?.cancelShot();throwing.cancel();
     keys.clear();drag=null;stick=null;sx=sy=0;fast=false;
     el('nub').style.transform='';el('run').classList.remove('active')
   }
@@ -3856,7 +3996,7 @@ function createRoam({T,scene,camera,campus,canvas,renderer,enterOverview,leaveOv
   function start(pitchIndex){
     if(active)return;
     surface??=createWalkSurface(T,campus,blocked);
-    leaveOverview();active=true;
+    leaveOverview();active=true;stamina=campusPlay.stamina();refreshFuel(0,false);
     document.body.classList.add('walking');
     el('walkUI').hidden=false;
     mode(false);reset(Number.isInteger(pitchIndex)?football.kickoff(pitchIndex):null,
@@ -3881,14 +4021,15 @@ function createRoam({T,scene,camera,campus,canvas,renderer,enterOverview,leaveOv
     if(turn)yaw+=turn*dt*1.9;
     const x=down('KeyD')-down('KeyA')+sx;
     const f=down('KeyW')+down('ArrowUp')-down('KeyS')-down('ArrowDown')-sy;
-    const input=roam.world?.seated?0:Math.hypot(x,f), running=fast||keys.has('ShiftLeft')||keys.has('ShiftRight');
-    if(!needsDraw&&!turn&&!input&&!surface.airborne&&settle<=0&&!football.moving()&&!throwing.moving)return;
+    const input=roam.world?.seated?0:Math.hypot(x,f), running=stamina.ready()&&(fast||keys.has('ShiftLeft')||keys.has('ShiftRight'));
+    if(stamina.full()&&!needsDraw&&!turn&&!input&&!surface.airborne&&settle<=0&&!football.moving()&&!throwing.moving)return;
     const sin=Math.sin(yaw),cos=Math.cos(yaw);
     const speed=input>.02?dt*(running?5.3:2.65)/Math.max(1,input):0;
     const dx=(f*sin+x*cos)*speed,dz=(x*sin-f*cos)*speed;
     if(surface.airborne)settle=.35;
     previous.copy(p);
     const distance=surface.move(p,dx,dz,dt);
+    refreshFuel(Math.min(.5,Math.max(0,seconds)),running&&input>.02&&distance>.00001);
     const grounded=!surface.airborne;
     if(roam.gateSlot==null&&football.advance(dt,surface,previous,grounded?p:null,running)){
       swingTime=.28;settle=.45
@@ -3926,6 +4067,7 @@ function createRoam({T,scene,camera,campus,canvas,renderer,enterOverview,leaveOv
     el('north').style.transform='rotate('+(-yaw)+'rad)';
     throwing.update(camera,feet,player.visible,walker);
     roam.world?.draw(dt,p,yaw,walker,player.visible);
+    roam.world?.bedCamera(camera,player);
     if(roam.gateSlot!=null&&roam.connectedDraw){
       camera.updateMatrixWorld();
       roam.connectedDraw(dt,camera,walker)
@@ -3960,6 +4102,9 @@ function createRoam({T,scene,camera,campus,canvas,renderer,enterOverview,leaveOv
   addEventListener('keydown',e=>{
     if(memory?.open||el('sports').open||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||document.querySelector('dialog').open)return;
     if(e.code==='KeyM'){if(!e.repeat)active?exit():start();return}
+    if(e.code==='KeyH'&&active&&roam.gateSlot==null&&!roam.world?.seated&&!e.target.matches?.('input,textarea,[contenteditable]')&&el('zbPanel')?.hidden){
+      if(!e.repeat)throwing.down('basket-key');return
+    }
     if(!active||!bindings.includes(e.code))return;
     e.preventDefault();
     if(e.repeat)return;
@@ -3971,7 +4116,7 @@ function createRoam({T,scene,camera,campus,canvas,renderer,enterOverview,leaveOv
     else if(e.code==='KeyR')reset();
     else keys.add(e.code)
   });
-  addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyG')throwing.up('keyboard')});
+  addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyG')throwing.up('keyboard');if(e.code==='KeyH')throwing.up('basket-key')});
   addEventListener('blur',clear);
   document.addEventListener('visibilitychange',clear);
   canvas.addEventListener('pointerdown',e=>{
@@ -5295,8 +5440,15 @@ try{
 }catch(error){
   $('#status').textContent='浏览器未能启用 WebGL。可在 Blender 中打开同目录下的 zhenbai.glb。';throw error
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.setSize(campusScreen.width,campusScreen.height,false);
+function size4K(w,h){
+  const gl=renderer.getContext?.();
+  const cap=Math.min(3840,gl?.getParameter(gl.MAX_RENDERBUFFER_SIZE)||3840,gl?.getParameter(gl.MAX_TEXTURE_SIZE)||3840);
+  const ratio=Math.min(cap/Math.max(w,h),Math.sqrt(3840*2160/(w*h)));
+  if(renderer.setDrawingBufferSize)renderer.setDrawingBufferSize(w,h,ratio);
+  else{renderer.setPixelRatio(ratio);renderer.setSize(w,h,false)}
+  if(gl&&(!gl.drawingBufferWidth||!gl.drawingBufferHeight))renderer.setDrawingBufferSize(w,h,Math.min(1.5,ratio))
+}
+size4K(campusScreen.width,campusScreen.height);
 const canvas=renderer.domElement;$('#stage').append(canvas);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
@@ -5555,11 +5707,11 @@ const roam=createRoam({T,scene,camera,campus,canvas,renderer,
     $('#gardenView').hidden=true;
     if(compact.matches)expandClimate(false);
     overviewAspect=camera.aspect;flight=null;setAuto(false);touches.clear();
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.4))
+    size4K(campusScreen.width,campusScreen.height)
   },
   enterOverview(){
     $('#gardenView').hidden=false;
-    renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+    size4K(campusScreen.width,campusScreen.height);
     if(overviewAspect!==camera.aspect&&active>=0)preset(active,true);
     dirty=true
   }
@@ -5595,7 +5747,7 @@ $('#download').onclick=()=>{
 onresize=()=>{
   touches.clear();campusScreen.resize();
   const {width,height}=campusScreen;
-  camera.aspect=width/height;renderer.setSize(width,height,false);
+  camera.aspect=width/height;size4K(width,height);
   if(sports.active)return;
   if(roam.active){roam.resize();return}
   if(active>=0){flight=null;preset(active,true)}dirty=true
@@ -5801,6 +5953,15 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     isUnifiedPlanSupported:${this.isUnifiedPlanSupported()}`}constructor(){this.isIOS="undefined"!=typeof navigator&&["iPad","iPhone","iPod"].includes(navigator.platform),this.supportedBrowsers=["firefox","chrome","safari"],this.minFirefoxVersion=59,this.minChromeVersion=72,this.minSafariVersion=605}},el=e=>!e||/^[A-Za-z0-9]+(?:[ _-][A-Za-z0-9]+)*$/.test(e),eh=()=>Math.random().toString(36).slice(2),eu={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"],username:"peerjs",credential:"peerjsp"}],sdpSemantics:"unified-plan"},ef=new class extends n{noop(){}blobToArrayBuffer(e,t){let n=new FileReader;return n.onload=function(e){e.target&&t(e.target.result)},n.readAsArrayBuffer(e),n}binaryStringToArrayBuffer(e){let t=new Uint8Array(e.length);for(let n=0;n<e.length;n++)t[n]=255&e.charCodeAt(n);return t.buffer}isSecure(){return"https:"===location.protocol}constructor(...e){super(...e),this.CLOUD_HOST="0.peerjs.com",this.CLOUD_PORT=443,this.chunkedBrowsers={Chrome:1,chrome:1},this.defaultConfig=eu,this.browser=ed.getBrowser(),this.browserVersion=ed.getVersion(),this.pack=s,this.unpack=i,this.supports=function(){let e,t={browser:ed.isBrowserSupported(),webRTC:ed.isWebRTCSupported(),audioVideo:!1,data:!1,binaryBlob:!1,reliable:!1};if(!t.webRTC)return t;try{let n;e=new RTCPeerConnection(eu),t.audioVideo=!0;try{n=e.createDataChannel("_PEERJSTEST",{ordered:!0}),t.data=!0,t.reliable=!!n.ordered;try{n.binaryType="blob",t.binaryBlob=!ed.isIOS}catch(e){}}catch(e){}finally{n&&n.close()}}catch(e){}finally{e&&e.close()}return t}(),this.validateId=el,this.randomToken=eh}};"use strict";var em=new class{get logLevel(){return this._logLevel}set logLevel(e){this._logLevel=e}log(...e){this._logLevel>=3&&this._print(3,...e)}warn(...e){this._logLevel>=2&&this._print(2,...e)}error(...e){this._logLevel>=1&&this._print(1,...e)}setLogFunction(e){this._print=e}_print(e,...t){let n=["PeerJS: ",...t];for(let e in n)n[e]instanceof Error&&(n[e]="("+n[e].name+") "+n[e].message);e>=3?console.log(...n):e>=2?console.warn("WARNING",...n):e>=1&&console.error("ERROR",...n)}constructor(){this._logLevel=0}},e_={},eg=Object.prototype.hasOwnProperty,ey="~";function eC(){}function ev(e,t,n){this.fn=e,this.context=t,this.once=n||!1}function eb(e,t,n,r,i){if("function"!=typeof n)throw TypeError("The listener must be a function");var s=new ev(n,r||e,i),o=ey?ey+t:t;return e._events[o]?e._events[o].fn?e._events[o]=[e._events[o],s]:e._events[o].push(s):(e._events[o]=s,e._eventsCount++),e}function eT(e,t){0==--e._eventsCount?e._events=new eC:delete e._events[t]}function eS(){this._events=new eC,this._eventsCount=0}Object.create&&(eC.prototype=Object.create(null),new eC().__proto__||(ey=!1)),eS.prototype.eventNames=function(){var e,t,n=[];if(0===this._eventsCount)return n;for(t in e=this._events)eg.call(e,t)&&n.push(ey?t.slice(1):t);return Object.getOwnPropertySymbols?n.concat(Object.getOwnPropertySymbols(e)):n},eS.prototype.listeners=function(e){var t=ey?ey+e:e,n=this._events[t];if(!n)return[];if(n.fn)return[n.fn];for(var r=0,i=n.length,s=Array(i);r<i;r++)s[r]=n[r].fn;return s},eS.prototype.listenerCount=function(e){var t=ey?ey+e:e,n=this._events[t];return n?n.fn?1:n.length:0},eS.prototype.emit=function(e,t,n,r,i,s){var o=ey?ey+e:e;if(!this._events[o])return!1;var a,c,p=this._events[o],d=arguments.length;if(p.fn){switch(p.once&&this.removeListener(e,p.fn,void 0,!0),d){case 1:return p.fn.call(p.context),!0;case 2:return p.fn.call(p.context,t),!0;case 3:return p.fn.call(p.context,t,n),!0;case 4:return p.fn.call(p.context,t,n,r),!0;case 5:return p.fn.call(p.context,t,n,r,i),!0;case 6:return p.fn.call(p.context,t,n,r,i,s),!0}for(c=1,a=Array(d-1);c<d;c++)a[c-1]=arguments[c];p.fn.apply(p.context,a)}else{var l,h=p.length;for(c=0;c<h;c++)switch(p[c].once&&this.removeListener(e,p[c].fn,void 0,!0),d){case 1:p[c].fn.call(p[c].context);break;case 2:p[c].fn.call(p[c].context,t);break;case 3:p[c].fn.call(p[c].context,t,n);break;case 4:p[c].fn.call(p[c].context,t,n,r);break;default:if(!a)for(l=1,a=Array(d-1);l<d;l++)a[l-1]=arguments[l];p[c].fn.apply(p[c].context,a)}}return!0},eS.prototype.on=function(e,t,n){return eb(this,e,t,n,!1)},eS.prototype.once=function(e,t,n){return eb(this,e,t,n,!0)},eS.prototype.removeListener=function(e,t,n,r){var i=ey?ey+e:e;if(!this._events[i])return this;if(!t)return eT(this,i),this;var s=this._events[i];if(s.fn)s.fn!==t||r&&!s.once||n&&s.context!==n||eT(this,i);else{for(var o=0,a=[],c=s.length;o<c;o++)(s[o].fn!==t||r&&!s[o].once||n&&s[o].context!==n)&&a.push(s[o]);a.length?this._events[i]=1===a.length?a[0]:a:eT(this,i)}return this},eS.prototype.removeAllListeners=function(e){var t;return e?(t=ey?ey+e:e,this._events[t]&&eT(this,t)):(this._events=new eC,this._eventsCount=0),this},eS.prototype.off=eS.prototype.removeListener,eS.prototype.addListener=eS.prototype.on,eS.prefixed=ey,eS.EventEmitter=eS,e_=eS;var ek=function(e){return e.Data="data",e.Media="media",e}({}),eR=function(e){return e.BrowserIncompatible="browser-incompatible",e.Disconnected="disconnected",e.InvalidID="invalid-id",e.InvalidKey="invalid-key",e.Network="network",e.PeerUnavailable="peer-unavailable",e.SslUnavailable="ssl-unavailable",e.ServerError="server-error",e.SocketError="socket-error",e.SocketClosed="socket-closed",e.UnavailableID="unavailable-id",e.WebRTC="webrtc",e}({}),eP=function(e){return e.NegotiationFailed="negotiation-failed",e.ConnectionClosed="connection-closed",e}({}),ew=function(e){return e.NotOpenYet="not-open-yet",e.MessageToBig="message-too-big",e}({}),eE=function(e){return e.Binary="binary",e.BinaryUTF8="binary-utf8",e.JSON="json",e.None="raw",e}({}),ex=function(e){return e.Message="message",e.Disconnected="disconnected",e.Error="error",e.Close="close",e}({}),eD=function(e){return e.Heartbeat="HEARTBEAT",e.Candidate="CANDIDATE",e.Offer="OFFER",e.Answer="ANSWER",e.Open="OPEN",e.Error="ERROR",e.IdTaken="ID-TAKEN",e.InvalidKey="INVALID-KEY",e.Leave="LEAVE",e.Expire="EXPIRE",e}({});let eI="1.5.5";class eM extends e_.EventEmitter{start(e,t){this._id=e;let n=`${this._baseUrl}&id=${e}&token=${t}`;!this._socket&&this._disconnected&&(this._socket=new WebSocket(n+"&version="+eI),this._disconnected=!1,this._socket.onmessage=e=>{let t;try{t=JSON.parse(e.data),em.log("Server message received:",t)}catch(t){em.log("Invalid server message",e.data);return}this.emit(ex.Message,t)},this._socket.onclose=e=>{this._disconnected||(em.log("Socket closed.",e),this._cleanup(),this._disconnected=!0,this.emit(ex.Disconnected))},this._socket.onopen=()=>{this._disconnected||(this._sendQueuedMessages(),em.log("Socket open"),this._scheduleHeartbeat())})}_scheduleHeartbeat(){this._wsPingTimer=setTimeout(()=>{this._sendHeartbeat()},this.pingInterval)}_sendHeartbeat(){if(!this._wsOpen())return void em.log("Cannot send heartbeat, because socket closed");let e=JSON.stringify({type:eD.Heartbeat});this._socket.send(e),this._scheduleHeartbeat()}_wsOpen(){return!!this._socket&&1===this._socket.readyState}_sendQueuedMessages(){let e=[...this._messagesQueue];for(let t of(this._messagesQueue=[],e))this.send(t)}send(e){if(this._disconnected)return;if(!this._id)return void this._messagesQueue.push(e);if(!e.type)return void this.emit(ex.Error,"Invalid message");if(!this._wsOpen())return;let t=JSON.stringify(e);this._socket.send(t)}close(){this._disconnected||(this._cleanup(),this._disconnected=!0)}_cleanup(){this._socket&&(this._socket.onopen=this._socket.onmessage=this._socket.onclose=null,this._socket.close(),this._socket=void 0),clearTimeout(this._wsPingTimer)}constructor(e,t,n,r,i,s=5e3){super(),this.pingInterval=s,this._disconnected=!0,this._messagesQueue=[],this._baseUrl=(e?"wss://":"ws://")+t+":"+n+r+"peerjs?key="+i}}class eO{startConnection(e){let t=this._startPeerConnection();if(this.connection.peerConnection=t,this.connection.type===ek.Media&&e._stream&&this._addTracksToConnection(e._stream,t),e.originator){let n=this.connection,r={ordered:!!e.reliable},i=t.createDataChannel(n.label,r);n._initializeDataChannel(i),this._makeOffer()}else this.handleSDP("OFFER",e.sdp)}_startPeerConnection(){em.log("Creating RTCPeerConnection.");let e=new RTCPeerConnection(this.connection.provider.options.config);return this._setupListeners(e),e}_setupListeners(e){let t=this.connection.peer,n=this.connection.connectionId,r=this.connection.type,i=this.connection.provider;em.log("Listening for ICE candidates."),e.onicecandidate=e=>{e.candidate&&e.candidate.candidate&&(em.log(`Received ICE candidates for ${t}:`,e.candidate),i.socket.send({type:eD.Candidate,payload:{candidate:e.candidate,type:r,connectionId:n},dst:t}))},e.oniceconnectionstatechange=()=>{switch(e.iceConnectionState){case"failed":em.log("iceConnectionState is failed, closing connections to "+t),this.connection.emitError(eP.NegotiationFailed,"Negotiation of connection to "+t+" failed."),this.connection.close();break;case"closed":em.log("iceConnectionState is closed, closing connections to "+t),this.connection.emitError(eP.ConnectionClosed,"Connection to "+t+" closed."),this.connection.close();break;case"disconnected":em.log("iceConnectionState changed to disconnected on the connection with "+t);break;case"completed":e.onicecandidate=()=>{}}this.connection.emit("iceStateChanged",e.iceConnectionState)},em.log("Listening for data channel"),e.ondatachannel=e=>{em.log("Received data channel");let r=e.channel;i.getConnection(t,n)._initializeDataChannel(r)},em.log("Listening for remote stream"),e.ontrack=e=>{em.log("Received remote stream");let r=e.streams[0],s=i.getConnection(t,n);s.type===ek.Media&&this._addStreamToMediaConnection(r,s)}}cleanup(){em.log("Cleaning up PeerConnection to "+this.connection.peer);let e=this.connection.peerConnection;if(!e)return;this.connection.peerConnection=null,e.onicecandidate=e.oniceconnectionstatechange=e.ondatachannel=e.ontrack=()=>{};let t="closed"!==e.signalingState,n=!1,r=this.connection.dataChannel;r&&(n=!!r.readyState&&"closed"!==r.readyState),(t||n)&&e.close()}async _makeOffer(){let e=this.connection.peerConnection,t=this.connection.provider;try{let n=await e.createOffer(this.connection.options.constraints);em.log("Created offer."),this.connection.options.sdpTransform&&"function"==typeof this.connection.options.sdpTransform&&(n.sdp=this.connection.options.sdpTransform(n.sdp)||n.sdp);try{await e.setLocalDescription(n),em.log("Set localDescription:",n,`for:${this.connection.peer}`);let r={sdp:n,type:this.connection.type,connectionId:this.connection.connectionId,metadata:this.connection.metadata};if(this.connection.type===ek.Data){let e=this.connection;r={...r,label:e.label,reliable:e.reliable,serialization:e.serialization}}t.socket.send({type:eD.Offer,payload:r,dst:this.connection.peer})}catch(e){"OperationError: Failed to set local offer sdp: Called in wrong state: kHaveRemoteOffer"!=e&&(t.emitError(eR.WebRTC,e),em.log("Failed to setLocalDescription, ",e))}}catch(e){t.emitError(eR.WebRTC,e),em.log("Failed to createOffer, ",e)}}async _makeAnswer(){let e=this.connection.peerConnection,t=this.connection.provider;try{let n=await e.createAnswer();em.log("Created answer."),this.connection.options.sdpTransform&&"function"==typeof this.connection.options.sdpTransform&&(n.sdp=this.connection.options.sdpTransform(n.sdp)||n.sdp);try{await e.setLocalDescription(n),em.log("Set localDescription:",n,`for:${this.connection.peer}`),t.socket.send({type:eD.Answer,payload:{sdp:n,type:this.connection.type,connectionId:this.connection.connectionId},dst:this.connection.peer})}catch(e){t.emitError(eR.WebRTC,e),em.log("Failed to setLocalDescription, ",e)}}catch(e){t.emitError(eR.WebRTC,e),em.log("Failed to create answer, ",e)}}async handleSDP(e,t){t=new RTCSessionDescription(t);let n=this.connection.peerConnection,r=this.connection.provider;em.log("Setting remote description",t);try{await n.setRemoteDescription(t),em.log(`Set remoteDescription:${e} for:${this.connection.peer}`),"OFFER"===e&&await this._makeAnswer()}catch(e){r.emitError(eR.WebRTC,e),em.log("Failed to setRemoteDescription, ",e)}}async handleCandidate(e){em.log("handleCandidate:",e);try{await this.connection.peerConnection.addIceCandidate(e),em.log(`Added ICE candidate for:${this.connection.peer}`)}catch(e){this.connection.provider.emitError(eR.WebRTC,e),em.log("Failed to handleCandidate, ",e)}}_addTracksToConnection(e,t){if(em.log(`add tracks from stream ${e.id} to peer connection`),!t.addTrack)return em.error("Your browser does't support RTCPeerConnection#addTrack. Ignored.");e.getTracks().forEach(n=>{t.addTrack(n,e)})}_addStreamToMediaConnection(e,t){em.log(`add stream ${e.id} to media connection ${t.connectionId}`),t.addStream(e)}constructor(e){this.connection=e}}class eL extends e_.EventEmitter{emitError(e,t){em.error("Error:",t),this.emit("error",new eA(`${e}`,t))}}class eA extends Error{constructor(e,t){"string"==typeof t?super(t):(super(),Object.assign(this,t)),this.type=e}}class ej extends eL{get open(){return this._open}constructor(e,t,n){super(),this.peer=e,this.provider=t,this.options=n,this._open=!1,this.metadata=n.metadata}}class eB extends ej{get type(){return ek.Media}get localStream(){return this._localStream}get remoteStream(){return this._remoteStream}_initializeDataChannel(e){this.dataChannel=e,this.dataChannel.onopen=()=>{em.log(`DC#${this.connectionId} dc connection success`),this.emit("willCloseOnRemote")},this.dataChannel.onclose=()=>{em.log(`DC#${this.connectionId} dc closed for:`,this.peer),this.close()}}addStream(e){em.log("Receiving stream",e),this._remoteStream=e,super.emit("stream",e)}handleMessage(e){let t=e.type,n=e.payload;switch(e.type){case eD.Answer:this._negotiator.handleSDP(t,n.sdp),this._open=!0;break;case eD.Candidate:this._negotiator.handleCandidate(n.candidate);break;default:em.warn(`Unrecognized message type:${t} from peer:${this.peer}`)}}answer(e,t={}){if(this._localStream)return void em.warn("Local stream already exists on this MediaConnection. Are you answering a call twice?");for(let n of(this._localStream=e,t&&t.sdpTransform&&(this.options.sdpTransform=t.sdpTransform),this._negotiator.startConnection({...this.options._payload,_stream:e}),this.provider._getMessages(this.connectionId)))this.handleMessage(n);this._open=!0}close(){this._negotiator&&(this._negotiator.cleanup(),this._negotiator=null),this._localStream=null,this._remoteStream=null,this.provider&&(this.provider._removeConnection(this),this.provider=null),this.options&&this.options._stream&&(this.options._stream=null),this.open&&(this._open=!1,super.emit("close"))}constructor(e,t,n){super(e,t,n),this._localStream=this.options._stream,this.connectionId=this.options.connectionId||eB.ID_PREFIX+ef.randomToken(),this._negotiator=new eO(this),this._localStream&&this._negotiator.startConnection({_stream:this._localStream,originator:!0})}}eB.ID_PREFIX="mc_";class eU{_buildRequest(e){let t=this._options.secure?"https":"http",{host:n,port:r,path:i,key:s}=this._options,o=new URL(`${t}://${n}:${r}${i}${s}/${e}`);return o.searchParams.set("ts",`${Date.now()}${Math.random()}`),o.searchParams.set("version",eI),fetch(o.href,{referrerPolicy:this._options.referrerPolicy})}async retrieveId(){try{let e=await this._buildRequest("id");if(200!==e.status)throw Error(`Error. Status:${e.status}`);return e.text()}catch(t){em.error("Error retrieving ID",t);let e="";throw"/"===this._options.path&&this._options.host!==ef.CLOUD_HOST&&(e=" If you passed in a `path` to your self-hosted PeerServer, you'll also need to pass in that same path when creating a new Peer."),Error("Could not get an ID from the server."+e)}}async listAllPeers(){try{let e=await this._buildRequest("peers");if(200!==e.status){if(401===e.status){let e="";throw e=this._options.host===ef.CLOUD_HOST?"It looks like you're using the cloud server. You can email team@peerjs.com to enable peer listing for your API key.":"You need to enable `allow_discovery` on your self-hosted PeerServer to use this feature.",Error("It doesn't look like you have permission to list peers IDs. "+e)}throw Error(`Error. Status:${e.status}`)}return e.json()}catch(e){throw em.error("Error retrieving list peers",e),Error("Could not get list peers from the server."+e)}}constructor(e){this._options=e}}class eF extends ej{get type(){return ek.Data}_initializeDataChannel(e){this.dataChannel=e,this.dataChannel.onopen=()=>{em.log(`DC#${this.connectionId} dc connection success`),this._open=!0,this.emit("open")},this.dataChannel.onmessage=e=>{em.log(`DC#${this.connectionId} dc onmessage:`,e.data)},this.dataChannel.onclose=()=>{em.log(`DC#${this.connectionId} dc closed for:`,this.peer),this.close()}}close(e){if(e?.flush)return void this.send({__peerData:{type:"close"}});this._negotiator&&(this._negotiator.cleanup(),this._negotiator=null),this.provider&&(this.provider._removeConnection(this),this.provider=null),this.dataChannel&&(this.dataChannel.onopen=null,this.dataChannel.onmessage=null,this.dataChannel.onclose=null,this.dataChannel=null),this.open&&(this._open=!1,super.emit("close"))}send(e,t=!1){return this.open?this._send(e,t):void this.emitError(ew.NotOpenYet,"Connection is not open. You should listen for the `open` event before sending messages.")}async handleMessage(e){let t=e.payload;switch(e.type){case eD.Answer:await this._negotiator.handleSDP(e.type,t.sdp);break;case eD.Candidate:await this._negotiator.handleCandidate(t.candidate);break;default:em.warn("Unrecognized message type:",e.type,"from peer:",this.peer)}}constructor(e,t,n){super(e,t,n),this.connectionId=this.options.connectionId||eF.ID_PREFIX+eh(),this.label=this.options.label||this.connectionId,this.reliable=!!this.options.reliable,this._negotiator=new eO(this),this._negotiator.startConnection(this.options._payload||{originator:!0,reliable:this.reliable})}}eF.ID_PREFIX="dc_",eF.MAX_BUFFERED_AMOUNT=8388608;class eN extends eF{get bufferSize(){return this._bufferSize}_initializeDataChannel(e){super._initializeDataChannel(e),this.dataChannel.binaryType="arraybuffer",this.dataChannel.addEventListener("message",e=>this._handleDataMessage(e))}_bufferedSend(e){(this._buffering||!this._trySend(e))&&(this._buffer.push(e),this._bufferSize=this._buffer.length)}_trySend(e){if(!this.open)return!1;if(this.dataChannel.bufferedAmount>eF.MAX_BUFFERED_AMOUNT)return this._buffering=!0,setTimeout(()=>{this._buffering=!1,this._tryBuffer()},50),!1;try{this.dataChannel.send(e)}catch(e){return em.error(`DC#:${this.connectionId} Error when sending:`,e),this._buffering=!0,this.close(),!1}return!0}_tryBuffer(){if(!this.open||0===this._buffer.length)return;let e=this._buffer[0];this._trySend(e)&&(this._buffer.shift(),this._bufferSize=this._buffer.length,this._tryBuffer())}close(e){if(e?.flush)return void this.send({__peerData:{type:"close"}});this._buffer=[],this._bufferSize=0,super.close()}constructor(...e){super(...e),this._buffer=[],this._bufferSize=0,this._buffering=!1}}class ez extends eN{close(e){super.close(e),this._chunkedData={}}_handleDataMessage({data:e}){let t=i(e),n=t.__peerData;if(n)return"close"===n.type?void this.close():void this._handleChunk(t);this.emit("data",t)}_handleChunk(e){let t=e.__peerData,n=this._chunkedData[t]||{data:[],count:0,total:e.total};if(n.data[e.n]=new Uint8Array(e.data),n.count++,this._chunkedData[t]=n,n.total===n.count){delete this._chunkedData[t];let e=function(e){let t=0;for(let n of e)t+=n.byteLength;let n=new Uint8Array(t),r=0;for(let t of e)n.set(t,r),r+=t.byteLength;return n}(n.data);this._handleDataMessage({data:e})}}_send(e,t){let n=s(e);return n instanceof Promise?this._send_blob(n):!t&&n.byteLength>this.chunker.chunkedMTU?void this._sendChunks(n):void this._bufferedSend(n)}async _send_blob(e){let t=await e;if(t.byteLength>this.chunker.chunkedMTU)return void this._sendChunks(t);this._bufferedSend(t)}_sendChunks(e){let t=this.chunker.chunk(e);for(let e of(em.log(`DC#${this.connectionId} Try to send ${t.length} chunks...`),t))this.send(e,!0)}constructor(e,t,r){super(e,t,r),this.chunker=new n,this.serialization=eE.Binary,this._chunkedData={}}}class e$ extends eN{_handleDataMessage({data:e}){super.emit("data",e)}_send(e,t){this._bufferedSend(e)}constructor(...e){super(...e),this.serialization=eE.None}}class eV extends eN{_handleDataMessage({data:e}){let t=this.parse(this.decoder.decode(e)),n=t.__peerData;if(n&&"close"===n.type)return void this.close();this.emit("data",t)}_send(e,t){let n=this.encoder.encode(this.stringify(e));if(n.byteLength>=ef.chunkedMTU)return void this.emitError(ew.MessageToBig,"Message too big for JSON channel");this._bufferedSend(n)}constructor(...e){super(...e),this.serialization=eE.JSON,this.encoder=new TextEncoder,this.decoder=new TextDecoder,this.stringify=JSON.stringify,this.parse=JSON.parse}}class eG extends eL{get id(){return this._id}get options(){return this._options}get open(){return this._open}get socket(){return this._socket}get connections(){let e=Object.create(null);for(let[t,n]of this._connections)e[t]=n;return e}get destroyed(){return this._destroyed}get disconnected(){return this._disconnected}_createServerConnection(){let e=new eM(this._options.secure,this._options.host,this._options.port,this._options.path,this._options.key,this._options.pingInterval);return e.on(ex.Message,e=>{this._handleMessage(e)}),e.on(ex.Error,e=>{this._abort(eR.SocketError,e)}),e.on(ex.Disconnected,()=>{this.disconnected||(this.emitError(eR.Network,"Lost connection to server."),this.disconnect())}),e.on(ex.Close,()=>{this.disconnected||this._abort(eR.SocketClosed,"Underlying socket is already closed.")}),e}_initialize(e){this._id=e,this.socket.start(e,this._options.token)}_handleMessage(e){let t=e.type,n=e.payload,r=e.src;switch(t){case eD.Open:this._lastServerId=this.id,this._open=!0,this.emit("open",this.id);break;case eD.Error:this._abort(eR.ServerError,n.msg);break;case eD.IdTaken:this._abort(eR.UnavailableID,`ID "${this.id}" is taken`);break;case eD.InvalidKey:this._abort(eR.InvalidKey,`API KEY "${this._options.key}" is invalid`);break;case eD.Leave:em.log(`Received leave message from ${r}`),this._cleanupPeer(r),this._connections.delete(r);break;case eD.Expire:this.emitError(eR.PeerUnavailable,`Could not connect to peer ${r}`);break;case eD.Offer:{let e=n.connectionId,t=this.getConnection(r,e);if(t&&(t.close(),em.warn(`Offer received for existing Connection ID:${e}`)),n.type===ek.Media){let i=new eB(r,this,{connectionId:e,_payload:n,metadata:n.metadata});t=i,this._addConnection(r,t),this.emit("call",i)}else{if(n.type!==ek.Data)return void em.warn(`Received malformed connection type:${n.type}`);let i=new this._serializers[n.serialization](r,this,{connectionId:e,_payload:n,metadata:n.metadata,label:n.label,serialization:n.serialization,reliable:n.reliable});t=i,this._addConnection(r,t),this.emit("connection",i)}for(let n of this._getMessages(e))t.handleMessage(n);break}default:{if(!n)return void em.warn(`You received a malformed message from ${r} of type ${t}`);let i=n.connectionId,s=this.getConnection(r,i);s&&s.peerConnection?s.handleMessage(e):i?this._storeMessage(i,e):em.warn("You received an unrecognized message:",e)}}}_storeMessage(e,t){this._lostMessages.has(e)||this._lostMessages.set(e,[]),this._lostMessages.get(e).push(t)}_getMessages(e){let t=this._lostMessages.get(e);return t?(this._lostMessages.delete(e),t):[]}connect(e,t={}){if(t={serialization:"default",...t},this.disconnected){em.warn("You cannot connect to a new Peer because you called .disconnect() on this Peer and ended your connection with the server. You can create a new Peer to reconnect, or call reconnect on this peer if you believe its ID to still be available."),this.emitError(eR.Disconnected,"Cannot connect to new Peer after disconnecting from server.");return}let n=new this._serializers[t.serialization](e,this,t);return this._addConnection(e,n),n}call(e,t,n={}){if(this.disconnected){em.warn("You cannot connect to a new Peer because you called .disconnect() on this Peer and ended your connection with the server. You can create a new Peer to reconnect."),this.emitError(eR.Disconnected,"Cannot connect to new Peer after disconnecting from server.");return}if(!t)return void em.error("To call a peer, you must provide a stream from your browser's `getUserMedia`.");let r=new eB(e,this,{...n,_stream:t});return this._addConnection(e,r),r}_addConnection(e,t){em.log(`add connection ${t.type}:${t.connectionId} to peerId:${e}`),this._connections.has(e)||this._connections.set(e,[]),this._connections.get(e).push(t)}_removeConnection(e){let t=this._connections.get(e.peer);if(t){let n=t.indexOf(e);-1!==n&&t.splice(n,1)}this._lostMessages.delete(e.connectionId)}getConnection(e,t){let n=this._connections.get(e);if(!n)return null;for(let e of n)if(e.connectionId===t)return e;return null}_delayedAbort(e,t){setTimeout(()=>{this._abort(e,t)},0)}_abort(e,t){em.error("Aborting!"),this.emitError(e,t),this._lastServerId?this.disconnect():this.destroy()}destroy(){this.destroyed||(em.log(`Destroy peer with ID:${this.id}`),this.disconnect(),this._cleanup(),this._destroyed=!0,this.emit("close"))}_cleanup(){for(let e of this._connections.keys())this._cleanupPeer(e),this._connections.delete(e);this.socket.removeAllListeners()}_cleanupPeer(e){let t=this._connections.get(e);if(t)for(let e of t)e.close()}disconnect(){if(this.disconnected)return;let e=this.id;em.log(`Disconnect peer with ID:${e}`),this._disconnected=!0,this._open=!1,this.socket.close(),this._lastServerId=e,this._id=null,this.emit("disconnected",e)}reconnect(){if(this.disconnected&&!this.destroyed)em.log(`Attempting reconnection to server with ID ${this._lastServerId}`),this._disconnected=!1,this._initialize(this._lastServerId);else if(this.destroyed)throw Error("This peer cannot reconnect to the server. It has already been destroyed.");else if(this.disconnected||this.open)throw Error(`Peer ${this.id} cannot reconnect because it is not disconnected from the server!`);else em.error("In a hurry? We're still trying to make the initial connection!")}listAllPeers(e=e=>{}){this._api.listAllPeers().then(t=>e(t)).catch(e=>this._abort(eR.ServerError,e))}constructor(e,t){let n;if(super(),this._serializers={raw:e$,json:eV,binary:ez,"binary-utf8":ez,default:ez},this._id=null,this._lastServerId=null,this._destroyed=!1,this._disconnected=!1,this._open=!1,this._connections=new Map,this._lostMessages=new Map,e&&e.constructor==Object?t=e:e&&(n=e.toString()),t={debug:0,host:ef.CLOUD_HOST,port:ef.CLOUD_PORT,path:"/",key:eG.DEFAULT_KEY,token:ef.randomToken(),config:ef.defaultConfig,referrerPolicy:"strict-origin-when-cross-origin",serializers:{},...t},this._options=t,this._serializers={...this._serializers,...this.options.serializers},"/"===this._options.host&&(this._options.host=window.location.hostname),this._options.path&&("/"!==this._options.path[0]&&(this._options.path="/"+this._options.path),"/"!==this._options.path[this._options.path.length-1]&&(this._options.path+="/")),void 0===this._options.secure&&this._options.host!==ef.CLOUD_HOST?this._options.secure=ef.isSecure():this._options.host==ef.CLOUD_HOST&&(this._options.secure=!0),this._options.logFunction&&em.setLogFunction(this._options.logFunction),em.logLevel=this._options.debug||0,this._api=new eU(t),this._socket=this._createServerConnection(),!ef.supports.audioVideo&&!ef.supports.data)return void this._delayedAbort(eR.BrowserIncompatible,"The current browser does not support WebRTC");if(n&&!ef.validateId(n))return void this._delayedAbort(eR.InvalidID,`ID "${n}" is invalid`);n?this._initialize(n):this._api.retrieveId().then(e=>this._initialize(e)).catch(e=>this._abort(eR.ServerError,e))}}eG.DEFAULT_KEY="peerjs",window.peerjs={Peer:eG,util:ef},window.Peer=eG})();
 
 </script>
+<dialog id="zbHall">
+  <h3>宿舍区</h3>
+  <label>楼栋<select id="zbBuilding"><option value="0">宿舍 1 栋</option><option value="1">宿舍 2 栋</option><option value="2">宿舍 3 栋</option><option value="3">宿舍 4 栋</option><option value="4">宿舍长楼</option></select></label>
+  <label>楼层<select id="zbStory"><option value="2">二楼</option><option value="3">三楼</option><option value="4">四楼</option><option value="5">五楼</option><option value="6">六楼</option></select></label>
+  <label>寝室<select id="zbNumber"></select></label>
+  <button id="zbHallGo">到宿舍门口</button><div><button id="zbHallOut">回一楼</button><button id="zbHallCancel">取消</button></div>
+</dialog>
+<div id="zbNight" hidden></div>
+
 <div id="zbFloor" hidden></div>
 <div id="zbScore" class="zbInPlay" hidden role="status" aria-label="本场比分">
   <span id="zbScoreField"></span><span id="zbScoreNorth"></span>
@@ -5832,11 +5993,12 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     </g>
   </svg>
 </div>
-<div id="zbNearby" hidden><span id="zbNearText"></span><div><button id="zbDo"></button><button id="zbAlt"></button><button id="zbExtra" hidden></button></div></div>
+<div id="zbNearby" hidden><div id="zbPower" hidden><strong id="zbPowerText"></strong><i><u id="zbPowerFill"></u><b id="zbPowerBand"></b></i></div><span id="zbNearText"></span><div><button id="zbDo"></button><button id="zbAlt"></button><button id="zbExtra" hidden></button></div></div>
 
 <script>
 function buildPlayWorld(T,scene,campus,roam,tip){
-  const {schools,doors,courts,throwSports,pitches}=campus.userData;
+  const {schools,doors,courts,throwSports,pitches,dorms,halls}=campus.userData;
+  const leaves=doors.concat(dorms);dorms.forEach((d,i)=>d.i=doors.length+i);
   const el=id=>document.getElementById('zb'+id),scale=.525,PI=Math.PI;
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), round=v=>Math.round(v*1000)/1000;
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -5853,7 +6015,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   }
   function panel(color,x,y,z,w,h,d){
     temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.updateMatrix();
-    panels.push([instances(layer,doors.length,color),temp.matrix.clone()])
+    panels.push([instances(layer,leaves.length,color),temp.matrix.clone()])
   }
   panel('#497077',.5,.5,0,1,1,.075);
   for(const s of [-1,1]){
@@ -5870,7 +6032,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   }
   const doorCells=new Map();
   const key=(x,z)=>Math.floor(x/4)*1000+Math.floor(z/4);
-  for(const d of doors){
+  for(const d of leaves){
     d.f=0;setLeaf(d);
     for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
       const k=key(d.x,d.z)+i*1000+j;
@@ -5885,6 +6047,8 @@ function buildPlayWorld(T,scene,campus,roam,tip){
       const a=x-d.x+doorWidth/2,b=z-d.z,t=clamp(a*d.ux+b*d.uz,0,doorWidth);
       if((a-d.ux*t)**2+(b-d.uz*t)**2<.236**2)return true
     }
+    const dr=dormAt({x,y,z});
+    if(dr&&Math.abs(x-dr.mid)>dr.half-1.55&&z<dr.z-1.56&&z>dr.z-6.74)return true;
     if(furnished>=0&&roomProps.visible){
       const d=doors[furnished];
       if(Math.abs(y-d.y)<.62&&cols.some(u=>Math.abs(x-d.mid-u)<width/2+.075)&&rows.some(a=>Math.abs(z-d.z-a)<.30))return true
@@ -5892,7 +6056,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     return false
   };
   campus.doorRay=(p,v,max)=>{
-    for(const d of doors){
+    for(const d of leaves){
       if(Math.abs(d.x-p.x)>max+1||Math.abs(d.z-p.z)>max+2)continue;
       const a=d.x-doorWidth/2-p.x,b=d.z-p.z,det=v.x*d.uz-v.z*d.ux;
       if(Math.abs(det)<.00001)continue;
@@ -5913,7 +6077,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   }
   function animateDoors(dt){
     for(const i of changing){
-      const d=doors[i],to=Number(open.has(i));
+      const d=leaves[i],to=Number(open.has(i));
       d.f+=clamp(to-d.f,-dt*2.9,dt*2.9);setLeaf(d);
       if(Math.abs(d.f-to)<.001)changing.delete(i)
     }
@@ -5926,7 +6090,9 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   const aisles=pairs.slice(1).map(x=>x-pairPitch/2);
   const cols=pairs.flatMap(x=>[x-width/2,x+width/2]);
   const rows=Array.from({length:6},(_,k)=>-9.35+1.37*k),perRoom=rows.length*cols.length;
+  const bedBase=doors.length*perRoom,capacity=bedBase+4*dorms.length;
   function seatPos(id){
+    if(id>=bedBase)return bunk(id);
     const d=doors[Math.floor(id/perRoom)],i=id%perRoom;
     return {x:d.mid+cols[i%cols.length],y:d.y,z:d.z+rows[Math.floor(i/cols.length)]+.474}
   }
@@ -6078,7 +6244,174 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     });m.instanceMatrix.needsUpdate=true
   }
   let furnished=-1;
+  const dormProps=new T.Group(),fittings=new Map(),climbing=new Map();
+  let activeDorm=null;
+  dormProps.visible=false;scene.add(dormProps);
+  const bedZ=[-2.84,-5.44];
+  function dormAt(p,corridor=false){
+    if(p.z> -58||p.y<4.6)return null;
+    for(const d of dorms){
+      if(Math.abs(p.y-d.y)<.72&&Math.abs(p.x-d.mid)<d.half&&p.z>d.z-7.05&&p.z<d.z+(corridor?1.9:.02))return d
+    }
+    return null
+  }
+  function bunk(i){
+    const room=dorms[Math.floor((i-bedBase)/4)],side=i%2?1:-1;
+    const bz=room.z+bedZ[i%4>>1],bx=room.mid+side*(room.half-.79);
+    return {room,side,bx,bz,x:room.mid+side*(room.half-1.89),y:room.y,z:bz+.7}
+  }
+  // Build reusable furniture only once. The room walls, corridors and doors are permanent.
+  function furniture(c,x,y,z,w,h,d){
+    if(!fittings.has(c))fittings.set(c,[]);
+    fittings.get(c).push([x,y,z,w,h,d])
+  }
+  const furnitureSteel='#456168',birch='#dbae75',ivory='#f9f0d7';
+  const rails=[],bedGroups=[];
+  for(let i=0;i<4;i++){
+    fittings.clear();
+    const side=i%2?1:-1,z=bedZ[i>>1],frame=new T.Group();
+    dormProps.add(frame);bedGroups.push(frame);
+    frame.position.z=z;
+    const accent=['#3c8883','#4f79a2','#bb7051','#708657'][i];
+    const post=(x,y,z,w,h,d,c=furnitureSteel)=>furniture(c,x*side,y,z,w,h,d);
+    for(const x of [-.53,.53])for(const t of [-1.06,1.06])
+      post(x,1.03,t,.053,2.06,.053);
+    post(0,1.66,0,1.127,.11,2.17);
+    post(0,1.77,0,1.055,.14,2.07,ivory);
+    post(0,1.86,.23,1.066,.073,1.45,accent);
+    post(0,1.91,.71,1.066,.044,.32,'#f4d7ab');
+    post(0,1.893,-.77,.72,.117,.38,'#f2f8f3');
+    for(const y of [1.87,2.07]){
+      post(-.53,y,-.39,.034,.038,1.38);
+      for(const t of [-1.06,1.06])post(0,y,t,1.1,.04,.044)
+    }
+    for(const z of [-.55,.3])post(-.53,1.89,z,.035,.4,.038);
+    for(const z of [.44,.95])post(-.61,.865,z,.051,1.73,.05);
+    for(let k=0;k<6;k++)post(-.61,.19+.259*k,.695,.073,.041,.51,'#a8bfbd');
+    post(.16,.752,-.30,.75,.076,1.43,birch);
+    post(.27,.37,-.936,.55,.742,.09,birch);
+    post(.2,.368,.245,.62,.734,.342,'#bd8b57');
+    for(const y of [.18,.51]){
+      post(-.12,y,.245,.024,.302,.325,'#dfb57e');post(-.145,y+.02,.245,.021,.033,.13,furnitureSteel)
+    }
+    post(.42,1.244,-.26,.29,.035,1.41,birch);
+    post(.507,.89,.729,.079,1.59,.558,birch);
+    for(let k=0;k<7;k++)post(.408,1.408,-.91+k*.065,.18,.283-(k%3)*.03,.05,[accent,ivory,'#ab6844'][k%3]);
+    post(.04,.806,-.31,.233,.035,.31,'#fbf8e9');
+    post(.155,.889,-.77,.13,.19,.126,accent);
+    post(-.399,.45,-.31,.38,.061,.42,birch);
+    post(-.576,.756,-.31,.031,.18,.42,birch);
+    for(const x of [-.56,-.24])for(const z of [-.47,-.15])post(x,x<-.4?.4:.22,z,.035,x<-.4?.8:.43,.035);
+    for(const [color,parts] of fittings){
+      const mesh=instances(frame,parts.length,color);
+      parts.forEach(([x,y,z,w,h,d],j)=>{
+        temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.updateMatrix();mesh.setMatrixAt(j,temp.matrix)
+      });mesh.instanceMatrix.needsUpdate=true
+    }
+  }
+  function deco(x,y,z,w,h,d,c,lit=false){
+    const obj=new T.Mesh(cube,lit?new T.MeshBasicMaterial({color:c}):standard(c));
+    obj.scale.set(w,h,d);obj.position.set(x,y,z);dormProps.add(obj)
+  }
+  for(const z of [-2.2,-5.1]){
+    deco(0,2.989,z,.51,.06,1.34,'#9fa5a2');
+    deco(0,2.951,z,.45,.025,1.25,'#fff9df',true)
+  }
+  deco(0,1.66,-6.958,2.21,1.65,.064,'#c48f56');
+  deco(0,1.66,-6.914,2.08,1.54,.034,'#356964');
+  for(let i=0;i<4;i++){
+    deco(-.75+.5*i,1.75,-6.879,.384,.63,.026,i%2?ivory:'#d3e1ef');
+    for(let j=0;j<5;j++)deco(-.75+.5*i,1.95-.088*j,-6.856,.29,.018,.014,'#899da1')
+  }
+  const warm=new T.PointLight(0xfff0db,8.2,8,1.3);
+  warm.position.set(0,2.67,-3.82);dormProps.add(warm);
+  function roomView(p){
+    const a=dormAt(p,true);dormProps.visible=!!a;
+    if(a!==activeDorm&&a){
+      dormProps.position.set(a.mid,a.y,a.z);
+      bedGroups.forEach((v,i)=>v.position.x=(i%2?1:-1)*(a.half-.79))
+    }
+    activeDorm=a
+  }
+  const hallMenu=el('Hall'),hallChoice=el('Building'),floorChoice=el('Story'),roomChoice=el('Number');
+  function closeHall(){if(hallMenu?.open)hallMenu.close()}
+  function listRooms(){
+    roomChoice.replaceChildren();
+    for(const d of dorms)if(d.building===+hallChoice.value&&Math.floor(d.num/100)===+floorChoice.value){
+      const opt=document.createElement('option');opt.value=d.id;opt.textContent=d.num+' 宿舍';roomChoice.append(opt)
+    }
+  }
+  function openHall(id,story=2){
+    if(!hallMenu.showModal)return;
+    roam.connectedClear?.();hallChoice.value=id;floorChoice.value=story;listRooms();hallMenu.showModal()
+  }
+  if(hallMenu.showModal){
+    hallChoice.onchange=floorChoice.onchange=listRooms;
+    el('HallGo').onclick=()=>{
+      const d=dorms[+roomChoice.value];closeHall();
+      if(d)landNear([[d.x,d.y,d.z+.89,0],[d.x+.39,d.y,d.z+.72,0]],d.school+' · '+d.num+' 宿舍')
+    };
+    el('HallOut').onclick=()=>{
+      const h=halls[+hallChoice.value];closeHall();landNear([[h.x,.6,h.z+h.depth+1.14,PI],[h.x+.6,.28,h.z+h.depth+.84,PI]],h.title+' · 一楼')
+    };
+    el('HallCancel').onclick=closeHall
+  }
+  function bedProgress(id,seat,mode){
+    const now=performance.now();
+    let m=climbing.get(id);
+    if(!m||m.seat!==seat||m.down!==(mode===2)){
+      m={seat,start:now,down:mode===2};climbing.set(id,m)
+    }
+    const pct=clamp((now-m.start)/1260,0,1);
+    return mode===1?1:m.down?1-pct:pct
+  }
+  function bedCamera(camera,player){
+    if(meSeat<bedBase)return;
+    const a=bunk(meSeat);
+    player.visible=true;
+    camera.position.set(a.room.mid-a.side*.52,a.y+2.52,a.bz+1.61);
+    camera.lookAt(a.bx,a.y+1.59,a.bz);
+    camera.updateMatrixWorld()
+  }
+  function dormPrompt(p,mode){
+    if(meSeat>=bedBase){
+      const a=bunk(meSeat),u=bedProgress(slot,meSeat,mode);
+      floor.hidden=false;floor.textContent=a.room.school+' · '+a.room.num+' 宿舍';
+      const label=(meSeat%4+1)+' 号床';
+      if(mode===2||u<1){
+        desc.textContent=label+(mode===2?' · 正在下床':' · 正在爬梯');
+        near.hidden=false;main.hidden=other.hidden=extra.hidden=true;previous='';
+        if(mode===2&&u<=0&&pending?.[1]!=='stand')issue('stand',0)
+      }else if(mode===1)show(label+' · 睡觉中','醒来',()=>issue('desk',0));
+      else show(label+' · 上铺','睡觉',()=>issue('desk',1),'下床',()=>issue('desk',2));
+      return true
+    }
+    const d=activeDorm;
+    if(!d){
+      const h=halls.find(h=>Math.abs(h.x-p.x)<4.1&&Math.abs(p.z-h.z-h.depth)<3.45&&p.y<2.5);
+      if(!h)return false;
+      show(h.title+' · 一楼入口','选择寝室',()=>openHall(h.id));return true
+    }
+    floor.hidden=false;floor.textContent=d.school+' · '+d.num+' 宿舍';
+    if(p.z>d.z-.1){
+      if(dist(p,d)<1.92)show(d.num+' 宿舍',open.has(d.i)?'关门':'开门',()=>issue('door',d.i),'换楼层',()=>openHall(d.building,Math.floor(d.num/100)));
+      else show('宿舍走廊','换楼层',()=>openHall(d.building,Math.floor(d.num/100)));
+      return true
+    }
+    let nearest=1.26,id=-1;
+    for(let i=0;i<4;i++){
+      const k=bedBase+d.id*4+i,ds=dist(bunk(k),p);
+      if(ds<nearest){nearest=ds;id=k}
+    }
+    if(id<0)return false;
+    const a=bunk(id),busy=[...seated.values()].includes(id);
+    marker.visible=true;marker.position.set(a.x,a.y+.036,a.z);
+    if(busy){near.hidden=false;main.hidden=other.hidden=extra.hidden=true;previous='';desc.textContent=(id%4+1)+' 号床 · 已有人';return true}
+    show((id%4+1)+' 号床 · 上床下桌','爬梯上床',()=>issue('sit',id));return true
+  }
+
   function furnish(p){
+    roomView(p);
     let d=null;
     for(const r of doors)if(Math.abs(p.y-r.y)<1&&p.z<r.z+2.9&&p.z>r.z-13&&Math.abs(p.x-r.mid)<2.84){d=r;break}
     roomProps.visible=!!d;
@@ -6145,7 +6478,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   function unseat(id){taken.delete(id);activities.delete(id)}
   function reset(b){
     const g=games[b.i];
-    Object.assign(b,g.start,{vx:0,vy:0,vz:0,rest:true,owner:-1,last:-1,wait:0,age:0,scored:false,bounces:0,rally:0,from:0,tapped:false,nextTap:0,value:0,targetSide:0})
+    Object.assign(b,g.start,{vx:0,vy:0,vz:0,rest:true,owner:-1,last:-1,wait:0,age:0,scored:false,bounces:0,rally:0,from:0,tapped:false,nextTap:0,value:0,hoop:null,landed:false})
   }
   hosts.forEach(reset);
   function feedback(b,str){msg=[++seq,b.i,str,nowS+2.4]}
@@ -6246,7 +6579,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   }
   function strike(b,p,action,people){
     const g=games[b.i],{kind:t,f}=g,smash=action==='smash',racket=t==='bird'||t==='table';
-    if((smash&&!racket)||!validReach(g,b,p,.62)||b.wait>0)return;
+    if((action==='shot'&&t!=='basket')||(smash&&!racket)||!validReach(g,b,p,.62)||b.wait>0)return;
     if(b.owner<0&&t==='basket'&&hosts.some(v=>v.owner===p.slot))return;
     const side=p.z>=f.z?1:-1;
     let angle=p.yaw,motion=0;
@@ -6274,20 +6607,24 @@ function buildPlayWorld(T,scene,campus,roam,tip){
       b.rally++;feedback(b,smash?'扣杀！':b.rally===1?labels[t]+' · 发球':'连续回击 '+(b.rally-1)+' 次')
     }else if(t==='basket'){
       if(b.owner<0){
-        b.owner=p.slot;b.rest=false;b.wait=.14;b.last=p.slot;b.age=0;b.value=0;
-        feedback(b,'已接球 · 靠近篮筐投篮');return
+        if(action!=='hit'||b.hoop&&!b.landed&&b.vy>0)return;
+        b.owner=p.slot;b.rest=false;b.wait=0;b.last=p.slot;b.age=0;b.value=0;b.hoop=null;
+        feedback(b,'已持球 · 按住投篮，绿区松手');return
       }
-      const pass=action==='side',friend=pass&&nearest(p,t,b,people);
-      const target=pass?(friend||{x:p.x+Math.sin(angle)*5,z:p.z-Math.cos(angle)*5}):closeHoop(f,p);
-      const d=dist(p,target);
-      angle=Math.atan2(target.x-p.x,p.z-target.z);
-      b.x=p.x+.36*Math.sin(angle);b.z=p.z-.36*Math.cos(angle);b.y=g.g+1.64;
-      const ok=roll()<chance(t,d,false,pass);
-      b.value=ok&&!pass?shotValue(p,target):0;
-      b.targetSide=target.side;
-      const end=ok?target:{x:target.x+Math.cos(angle)*(pass?2.1:.89),z:target.z+Math.sin(angle)*(pass?2.1:.89)};
-      launch(b,end,pass?clamp(d/8,.55,1.34):.91+d*.053,pass?g.g+1.12:target.y);
-      if(!ok)feedback(b,pass?'传球偏了':'投篮偏了');
+      if(action==='shot'){
+        angle=campusPlay.shoot(b,f,p,p.power,roll);
+        feedback(b,b.value+' 分出手 · 力度 '+Math.round(p.power*100)+'%')
+      }else if(action==='side'){
+        const target=nearest(p,t,b,people)||{x:p.x+Math.sin(angle)*5,z:p.z-Math.cos(angle)*5};
+        const d=dist(p,target);
+        angle=Math.atan2(target.x-p.x,p.z-target.z);
+        b.x=p.x+.36*Math.sin(angle);b.z=p.z-.36*Math.cos(angle);b.y=g.g+1.64;
+        const ok=roll()<chance(t,d,false,true);
+        b.value=0;b.hoop=null;
+        const end=ok?target:{x:target.x+Math.cos(angle)*2.1,z:target.z+Math.sin(angle)*2.1};
+        launch(b,end,clamp(d/8,.55,1.34),g.g+1.12);
+        if(!ok)feedback(b,'传球偏了')
+      }else return;
       motion=3
     }else{
       const pass=action==='side',friend=pass&&nearest(p,t,b,people);
@@ -6312,7 +6649,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
       if(!p||!onField(g,p,1.4)||Math.abs(p.y-g.g)>1.3){reset(b);return}
       b.x=p.x+.45*Math.sin(p.yaw);b.z=p.z-.45*Math.cos(p.yaw);b.y=p.y+1.22;return
     }
-    const n=Math.max(1,Math.ceil(dt*100)),h=dt/n;
+    const n=Math.max(1,Math.ceil(dt*(t==='basket'?220:100))),h=dt/n;
     for(let k=0;k<n;k++){
       b.age+=h;
       const y=b.y,z=b.z;
@@ -6325,17 +6662,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
         else feedback(b,'出界 · 中圈开球');
         reset(b);return
       }
-      if(t==='basket'){
-        for(const hoop of f.hoops){
-          if(!b.scored&&b.value>0&&b.targetSide===hoop.side&&y>hoop.y&&b.y<=hoop.y&&dist(b,hoop)<.205){
-            b.scored=true;b.vx*=.12;b.vz*=.12;award(b,hoop.side,b.value,b.value===3?'三分命中！':'两分命中！')
-          }
-          const plane=hoop.boardZ-hoop.side*r;
-          if((z-plane)*hoop.side<0&&(b.z-plane)*hoop.side>=0&&Math.abs(b.x-hoop.x)<.94&&Math.abs(b.y-hoop.y-.37)<.69){
-            b.z=plane;b.vz*=-.64
-          }
-        }
-      }
+      if(t==='basket'&&campusPlay.contact(b,y,r))award(b,b.hoop.side,b.value,campusPlay.result(b));
       if(t==='bird'||t==='table'){
         if((z-f.z)*(b.z-f.z)<=0&&z!==b.z&&b.y-g.g<(t==='bird'?1.55:.925)+r){
           b.z=z;endRally(b,-b.from,'触网落地');return
@@ -6347,6 +6674,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
         }
       }
       if(!onField(g,b,.6)||b.age>14){
+        if(t==='basket'&&b.hoop&&!b.scored&&!b.landed)feedback(b,campusPlay.result(b)+' · 已归位');
         if(b.rally)endRally(b,t==='table'&&b.bounces?b.from:-b.from,b.bounces?'未接到球':'出界');
         reset(b);return
       }
@@ -6356,7 +6684,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
           const inside=t==='table'?b.bounces>0:Math.abs(b.x-f.x)<=3.05&&Math.abs(b.z-f.z)<=6.7&&(b.z-f.z)*b.from<0;
           endRally(b,inside?b.from:-b.from,inside?'未接到球':'出界');return
         }
-        if(t==='basket')b.value=0;
+        if(t==='basket'&&!b.landed){b.landed=true;if(b.hoop&&!b.scored)feedback(b,campusPlay.result(b))}
         const bounce=t==='basket'?.58:t==='table'?.43:.34;
         if(b.vy<-.72){b.vy*=-bounce;b.vx*=.82;b.vz*=.82}
         else{
@@ -6369,10 +6697,10 @@ function buildPlayWorld(T,scene,campus,roam,tip){
       }
     }
   }
-  const verbs=['hit','side','door','sit','stand','reset','desk','smash'];
+  const verbs=['hit','side','door','sit','stand','reset','desk','smash','shot'];
   function validate(c){
     if(!Array.isArray(c)||c.length!==4||!Number.isSafeInteger(c[0])||c[0]<1||!verbs.includes(c[1])||
-       !Number.isSafeInteger(c[2])||!Number.isFinite(c[3])||Math.abs(c[3])>7)return null;
+       !Number.isSafeInteger(c[2])||!Number.isFinite(c[3])||Math.abs(c[3])>7||c[1]==='shot'&&(c[3]<0||c[3]>1))return null;
     return c
   }
   function step(people,now){
@@ -6391,7 +6719,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
       users.set(id,row.id);
       if(taken.has(id)&&dist(p,seatPos(taken.get(id)))>2.1)unseat(id);
       if(!c||c[0]<=(acks.get(id)||0))continue;
-      const [n,v,i,yaw]=c;acks.set(id,n);p.yaw=yaw;
+      const [n,v,i,yaw]=c;acks.set(id,n);if(v==='shot')p.power=yaw;else p.yaw=yaw;
       if(v==='stand'){unseat(id);continue}
       if(v==='desk'){
         if(taken.has(id)&&i>=0&&i<=2){if(i)activities.set(id,i);else activities.delete(id)}
@@ -6399,13 +6727,13 @@ function buildPlayWorld(T,scene,campus,roam,tip){
       }
       if(taken.has(id))continue;
       if(v==='door'){
-        const d=doors[i];
+        const d=leaves[i];
         if(!d||dist(p,d)>2.22||Math.abs(p.y-d.y)>.7)continue;
         if(people.some(o=>!freeDoor(d,point(o.p))))continue;
         change(i,!open.has(i))
       }else if(v==='sit'){
-        if(i<0||i>=doors.length*perRoom||lock(v,i,id))continue;
-        const a=seatPos(i);if(dist(p,a)<1.48&&Math.abs(p.y-a.y)<.45&&p.z<doors[Math.floor(i/perRoom)].z)taken.set(id,i)
+        if(i<0||i>=capacity||lock(v,i,id))continue;
+        const a=seatPos(i);if(dist(p,a)<1.48&&Math.abs(p.y-a.y)<.45&&(i>=bedBase?dormAt(p)===a.room:p.z<doors[Math.floor(i/perRoom)].z))taken.set(id,i)
       }else if(hosts[i]){
         if(v==='reset'){
           if(hosts[i].owner<0&&hosts[i].rest&&onField(games[i],p,1.5)&&Math.abs(p.y-games[i].g)<1.2){
@@ -6433,13 +6761,14 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   let ignoreSeat=false;
   function occupy(id){
     if(meSeat===id)return;
+    climbing.delete(slot);
     localActivity=0;
     const prior=beforeSeat;
     if(id>=0){
       const a=seatPos(id),p=roam.position;
       beforeSeat={x:p.x,y:p.y,z:p.z,yaw:turn};
       meSeat=id;
-      if(!roam.warp(a.x,a.y,a.z,0)){meSeat=-1;beforeSeat=null;if(online)issue('stand',0);tip('座位旁有障碍，请换一把椅子')}
+      if(!roam.warp(a.x,a.y,a.z,id>=bedBase?a.side*PI/2:0)){meSeat=-1;beforeSeat=null;if(online)issue('stand',0);tip('座位旁有障碍，请换一把椅子')}
     }else{
       meSeat=-1;beforeSeat=null;
       if(prior&&roam.active)roam.warp(prior.x,prior.y,prior.z,prior.yaw)
@@ -6447,6 +6776,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     roam.resize()
   }
   function standForTravel(){
+    cancelShot();holding=null;
     if(online&&(meSeat>=0||pending?.[1]==='sit')){ignoreSeat=true;issue('stand',0)}
     meSeat=-1;beforeSeat=null;localActivity=0
   }
@@ -6455,9 +6785,9 @@ function buildPlayWorld(T,scene,campus,roam,tip){
       !Array.isArray(data.motion)||!Array.isArray(data.ack))return;
     slot=me;
     const validIndex=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
-    setDoors(data.doors.slice(0,doors.length).filter(i=>validIndex(i,doors.length)));
+    setDoors(data.doors.slice(0,leaves.length).filter(i=>validIndex(i,leaves.length)));
     seated.clear();
-    for(const r of data.seats.slice(0,8))if(Array.isArray(r)&&validIndex(r[0],8)&&validIndex(r[1],doors.length*perRoom))seated.set(r[0],r[1]);
+    for(const r of data.seats.slice(0,8))if(Array.isArray(r)&&validIndex(r[0],8)&&validIndex(r[1],capacity))seated.set(r[0],r[1]);
     habits.clear();
     if(Array.isArray(data.activities))for(const a of data.activities.slice(0,8)){
       if(Array.isArray(a)&&seated.has(a[0])&&(a[1]===1||a[1]===2))habits.set(a[0],a[1])
@@ -6475,11 +6805,16 @@ function buildPlayWorld(T,scene,campus,roam,tip){
       pending=null
     }
     if(!ignoreSeat)occupy(seated.get(me)??-1);
+    const priorBasket=games.find(g=>g.kind==='basket'&&g.owner===me);
     for(const g of games){g.goal.copy(g.start);g.owner=-1;g.rest=true;g.last=-1}
     for(const entry of data.balls.slice(0,games.length)){
       if(!Array.isArray(entry)||entry.length!==7||!entry.every(v=>Number.isFinite(v)&&Math.abs(v)<990))continue;
       const [i,x,y,z,owner,rest,last]=entry,g=games[i];if(!g)continue;
       g.goal.set(x,y,z);g.owner=owner;g.rest=!!rest;g.last=last
+    }
+    const nowBasket=games.find(g=>g.kind==='basket'&&g.owner===me);
+    if(nowBasket!==priorBasket){
+      cancelShot();if(nowBasket)roam.look?.(campusPlay.guide(nowBasket.f,roam.position).angle,.06)
     }
     for(const a of data.motion.slice(0,8)){
       if(!Array.isArray(a)||a.length!==4||!a.every(Number.isFinite)||acting.get(a[1])?.id===a[0])continue;
@@ -6500,7 +6835,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
       return
     }
     if(v==='door'){
-      const d=doors[i];
+      const d=leaves[i];
       if(!freeDoor(d,roam.position)){tip('请让开门口再操作');return}
       change(i,!open.has(i))
     }
@@ -6519,6 +6854,14 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   }
   function pose(who,id,p){
     const sitting=online?seated.has(id):meSeat>=0;
+    const seat=online?seated.get(id):meSeat;
+    if(sitting&&seat>=bedBase){
+      const a=bunk(seat),k=online?habits.get(id)||0:localActivity;
+      const progress=bedProgress(id,seat,k);
+      who.playPose(0,0,0);who.root.rotation.y=0;
+      who.bunkPose(a.side,a.bx-p.x,a.bz-p.z,progress,k===1);return
+    }
+    climbing.delete(id);
     if(sitting){
       const mode=online?habits.get(id):localActivity;
       who.root.rotation.y=0;who.playPose(mode===1?9:mode===2?10:6,(performance.now()/2400+Math.max(0,id)*.21)%1,0);return
@@ -6534,9 +6877,41 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   marker.visible=false;marker.rotation.x=-PI/2;
   const extra=el('Extra'),score=el('Score'),book=el('Book'),snack=el('Snack'),near=el('Nearby'),main=el('Do'),other=el('Alt'),floor=el('Floor'),desc=el('NearText');
   let previous='';
+  const bar=el('Power'),fill=el('PowerFill'),band=el('PowerBand'),readout=el('PowerText');
+  let holding=null,charging=null;
+  function cancelShot(){charging=null}
+  function allowed(){return roam.active&&el('Panel').hidden&&!document.querySelector('dialog[open]')}
+  function startShot(source){
+    if(!holding||charging||!allowed()||pending?.[1]==='shot')return;
+    charging={i:holding.i,start:performance.now(),source};roam.resize()
+  }
+  function releaseShot(source){
+    if(!charging||charging.source!==source)return;
+    const {i,start}=charging;cancelShot();
+    if(!allowed()||holding?.i!==i||games[i]?.owner!==slot)return;
+    pending=[++number,'shot',i,round(campusPlay.meter(performance.now()-start))];roam.resize()
+  }
+  function powerView(g,p){
+    const a=campusPlay.guide(g.f,p);
+    const v=charging?campusPlay.meter(performance.now()-charging.start):0;
+    const text=a.value+' 分球 · '+a.d.toFixed(1)+' 米 · 基础 '+Math.round(a.base*100)+'%';
+    readout.textContent=(charging?(Math.abs(v-a.target)<=.037?'松手！':'松手投篮'):'长按蓄力，绿区松手')+'　'+Math.round(100*v)+'%';
+    fill.style.transform='scaleX('+v+')';band.style.left=a.target*100+'%';bar.hidden=false;
+    show(text,'传球',()=>{if(!charging)issue('side',g.i)},'按住投篮',()=>startShot('key'))
+  }
+  other.onpointerdown=e=>{
+    if(!holding||e.button!==0)return;
+    e.preventDefault();other.setPointerCapture?.(e.pointerId);startShot(e.pointerId)
+  };
+  other.oncontextmenu=e=>{if(holding)e.preventDefault()};
+  window.addEventListener('pointerup',e=>releaseShot(e.pointerId),true);
+  window.addEventListener('pointercancel',e=>{if(charging?.source===e.pointerId)cancelShot()},true);
+  window.addEventListener('blur',cancelShot);
+  window.addEventListener('keyup',e=>{if(e.code==='KeyH')releaseShot('key')});
   function hide(){
+    cancelShot();holding=null;bar.hidden=true;
     score.hidden=book.hidden=snack.hidden=near.hidden=floor.hidden=true;marker.visible=false;context=null;
-    roomProps.visible=false
+    roomProps.visible=dormProps.visible=false;el('Night').hidden=true;closeHall()
   }
   function showScore(g){
     const [a,b]=totals[g.i],labels=sides(g.kind);
@@ -6562,13 +6937,13 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     if(!roam.active||near.hidden||!context?.[n]||document.querySelector('dialog[open]')||!el('Panel').hidden)return;
     context[n]();roam.resize()
   }
-  main.onclick=()=>interact(0);other.onclick=()=>interact(1);extra.onclick=()=>interact(2);
+  main.onclick=()=>interact(0);other.onclick=()=>{if(!holding)interact(1)};extra.onclick=()=>interact(2);
   window.addEventListener('keydown',e=>{
     if(e.isComposing||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,[contenteditable]'))return;
     if(e.code==='KeyJ'||e.code==='KeyH'||e.code==='KeyL')interact(e.code==='KeyJ'?0:e.code==='KeyH'?1:2)
   });
   function prompt(p){
-    marker.visible=false;context=null;near.hidden=true;
+    marker.visible=false;context=null;holding=null;bar.hidden=true;
     const b=building(p),d=furnished>=0&&roomProps.visible?doors[furnished]:null;
     floor.hidden=!b;
     if(b){
@@ -6576,7 +6951,9 @@ function buildPlayWorld(T,scene,campus,roam,tip){
       if(floor.textContent!==label)floor.textContent=label
     }
     const mode=meSeat<0?0:online?habits.get(slot)||0:localActivity;
-    book.hidden=mode!==1;snack.hidden=mode!==2;
+    book.hidden=meSeat>=bedBase||mode!==1;snack.hidden=meSeat>=bedBase||mode!==2;
+    el('Night').hidden=meSeat<bedBase||mode!==1;
+    if(dormPrompt(p,mode)){score.hidden=true;return}
     score.hidden=true;
     if(meSeat>=0){
       show(seatLabel(meSeat),'起身',()=>issue('stand',0),mode===1?'合上课本':'看课本',()=>issue('desk',mode===1?0:1),
@@ -6604,7 +6981,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
           door?(open.has(door.i)?'关门':'开门'):'',door?()=>issue('door',door.i):null);return
       }
     }
-    if(door){show(door.num+' 教室',open.has(door.i)?'关门':'开门',()=>issue('door',door.i));return}
+    if(door){show(door.num+(door.dorm?' 宿舍':' 教室'),open.has(door.i)?'关门':'开门',()=>issue('door',door.i));return}
     if(!online)return;
     const g=fieldAt(p);if(!g)return;
     showScore(g);
@@ -6617,7 +6994,8 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     if(t==='basket'&&g.owner>=0&&!hand){
       desc.textContent='队友持球 · '+nearBall.toFixed(1)+' 米';main.hidden=other.hidden=extra.hidden=true;near.hidden=false;previous='';return
     }
-    const a=t==='basket'?hand?'投篮':'捡球':t==='foot'?'踢球':g.rest?'发球':'击球';
+    if(hand){holding=g;powerView(g,p);return}
+    const a=t==='basket'?'捡球':t==='foot'?'踢球':g.rest?'发球':'击球';
     const second=t==='basket'&&hand||t==='foot'?'传球':t==='bird'||t==='table'?'变线':'';
     if(can){
       const racket=t==='bird'||t==='table',h=hand?closeHoop(g.f,p):null;
@@ -6638,6 +7016,8 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   function draw(dt,p,yaw,walker,visible){
     turn=yaw;animateDoors(dt);furnish(p);
     main.hidden=false;prompt(p);
+    if(!context&&!main.hidden)near.hidden=true;
+    if(charging&&holding?.i!==charging.i)cancelShot();
     if(online){
       for(const g of games){
         const m=g.model,old=m.position.clone();
@@ -6672,6 +7052,8 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     return doors.find(d=>Math.abs(d.y-p.y)<.85&&Math.abs(d.mid-p.x)<2.84&&p.z<d.z-.1&&p.z>d.z-12.63)
   }
   function locate(p,id){
+    const n=seated.get(id),dd=n>=bedBase?bunk(n).room:dormAt(p,true);
+    if(dd)return dd.school+' · '+dd.num+' 宿舍'+(n>=bedBase?' · '+(n%4+1)+' 床'+(habits.get(id)===1?' · 睡觉':''):'');
     const seat=seated.get(id),d=seat==null?classroomAt(p):doors[Math.floor(seat/perRoom)];
     if(d)return schoolName(d.school)+' · '+d.num+' 教室'+(seat==null?'':' · '+seatLabel(seat)+(habits.get(id)===1?' · 看课本':habits.get(id)===2?' · 吃零食':''));
     const b=building(p);
@@ -6707,6 +7089,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     tip('附近没有可站立的位置，请换个地点');return false
   }
   function goSite(i){
+    if(i===5){openHall(0);return true}
     const f=sites[i];if(!f)return false;
     const options=[];
     for(const shift of [0,.75,-.75,1.55,-1.55,2.4,-2.4]){
@@ -6725,7 +7108,10 @@ function buildPlayWorld(T,scene,campus,roam,tip){
       if(others.some(r=>r.slot!==slot&&Math.abs(r.p[1]-y)<1.8&&Math.hypot(r.p[0]-x,r.p[2]-z)<.59))return;
       options.push([x,y,z,Math.atan2(p.x-x,z-p.z)])
     }
-    if(d){
+    const dr=dormAt(p);
+    if(dr){
+      for(const shift of [0,.8,-.8,1.5,-1.5])offer(dr.mid,dr.y,clamp(p.z+shift,dr.z-6.6,dr.z-.75))
+    }else if(d){
       for(const a of aisles)for(const dz of [0,1.37,-1.37,2.74,-2.74]){
         offer(d.mid+a,d.y,clamp(p.z+dz,d.z-9.85,d.z-1.55))
       }
@@ -6766,6 +7152,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     tip(labels[place]?labels[place]+' · 靠近球使用动作键':'沿走廊到教室门口，点击开门')
   }
   function authorityReset(){
+    cancelShot();holding=null;
     lastTime=0;pending=null;received=-1;acks.clear();users.clear();taken.clear();motions.clear();acting.clear();
     past.clear();activities.clear();habits.clear();localActivity=0;
     record.forEach(v=>v.fill(0));totals.forEach(v=>v.fill(0));
@@ -6781,9 +7168,10 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     authorityReset();roam.shared(false);hide()
   }
   function tick(){
-    if(localActivity||habits.size||changing.size||online&&(games.some(g=>!g.rest)||[...acting.values()].some(a=>performance.now()-a.start<670)))roam.resize()
+    if(meSeat>=bedBase||[...seated.values()].some(id=>id>=bedBase))roam.resize();
+    if(charging||localActivity||habits.size||changing.size||online&&(games.some(g=>!g.rest)||[...acting.values()].some(a=>performance.now()-a.start<670)))roam.resize()
   }
-  return {places:{locate,goToPerson,games,sites,gameName,doors,schools},get inside(){return roomProps.visible&&furnished>=0&&roam.position.z<doors[furnished].z},get seated(){return meSeat>=0},command:()=>pending,validate,step,receive,pose,draw,hide,travel,tick,standForTravel,authorityReset,join,leave}
+  return {places:{locate,goToPerson,games,sites,gameName,doors,schools},bedCamera,get inside(){return !!activeDorm&&roam.position.z<activeDorm.z||roomProps.visible&&furnished>=0&&roam.position.z<doors[furnished].z},get seated(){return meSeat>=0},cancelShot,command:()=>pending,validate,step,receive,pose,draw,hide,travel,tick,standForTravel,authorityReset,join,leave}
 }
 
 </script>
@@ -7130,7 +7518,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     if(session!==s)return;
     disconnect(s);
     const epoch=s.generation,valid=()=>s===session&&epoch===s.generation;
-    const roomId='zb-campus-play-v7-'+s.room;
+    const roomId='zb-campus-play-v8-'+s.room;
     let owner=false,upstream,guests=new Map(),last=performance.now(),clock=0;
     const config={secure:true,debug:0};
     const message='连接失败，请检查网络或换个房间重试';
