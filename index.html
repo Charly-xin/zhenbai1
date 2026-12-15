@@ -445,6 +445,46 @@ html{overflow:hidden}
 #zbPlayJump{margin:9px 0 5px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 #zbPanel #zbPlayJump button{font-size:14px;gap:4px;padding:0 3px;color:#17483c;background:#e4f1eb}
 #zbPanel #zbPlayJump button:hover{background:#cee8db}
+.zbInPlay{display:none;position:fixed;pointer-events:none;left:50%;transform:translateX(-50%);z-index:4}
+.walking:not(.inMatch):not(:has(#zbPanel:not([hidden]),dialog[open])) .zbInPlay:not([hidden]){display:flex}
+#zbScore{top:86px;align-items:center;gap:9px;background:#102e2ef2;border-radius:12px;padding:6px 13px;color:#fff;font:600 13px/1.2 system-ui,sans-serif;white-space:nowrap;box-shadow:0 3px 12px #08252436;border:1px solid #ffffff50}
+#zbScoreField{color:#e7f3ed;padding-right:11px;border-right:1px solid #ffffff45}
+#zbScore b{font:700 21px/1.2 Arial,sans-serif;min-width:1ch;text-align:center;font-variant-numeric:tabular-nums}
+#zbScore i{font:700 16px Arial;color:#fff9}
+#zbScoreN,#zbScoreNorth{color:#91e6ff}
+#zbScoreS,#zbScoreSouth{color:#ffd391}
+#zbBook,#zbSnack{bottom:89px;filter:drop-shadow(0 7px 10px #13232550)}
+#zbBook{color:#303f3d;border-bottom:5px solid #225c55;background:#225c55;border-radius:6px 6px 4px 4px;padding:1px 3px 0}
+#zbBook section{padding:9px 14px;background:linear-gradient(92deg,#fffef3 79%,#eee6cf 97%,#d2c6aa);width:164px;box-sizing:border-box;border-radius:4px 12px 0 3px;font:13px/1.5 "Songti SC",serif}
+#zbBook section+section{border-radius:12px 4px 3px 0;background:linear-gradient(87deg,#cec5ad,#f9f3e1 7%,#fffdf4 25%)}
+#zbBook small,#zbBook strong,#zbBook em{display:block}
+#zbBook small{color:#477b70;border-bottom:1px solid #7dada4;padding-bottom:3px;font-size:10px;letter-spacing:1px}
+#zbBook strong{font-size:18px;color:#125950;margin:4px 0}
+#zbBook em{margin-top:5px;color:#b0422b;font:italic bold 15px Georgia,serif}
+#zbSnack .zbBite{animation:zbNibble 2.4s ease-in-out infinite}
+@keyframes zbNibble{0%,90%,100%{transform:translate(-16px,20px)}45%,55%{transform:translate(9px,-4px)}}
+#zbNearby #zbExtra{background:#9d4323}
+@media(max-width:1100px),(any-pointer:coarse){#zbScore{top:78px}#zbBook,#zbSnack{bottom:306px}}
+@media(max-height:540px){#zbBook,#zbSnack{bottom:131px;transform:translateX(-50%) scale(.79);transform-origin:50% 100%}#zbScore{top:62px;font-size:12px;padding:4px 10px;gap:6px}#zbScore b{font-size:17px}}
+@media(max-width:540px) and (min-height:541px){#zbScore{top:179px}#zbBook,#zbSnack{bottom:314px}}
+@media(max-width:400px),(max-height:540px){body #zbNearby button{padding:0 10px;font-size:14px}}
+@media(max-width:340px){#zbBook{transform:translateX(-50%) scale(.85)}body #zbNearby button{padding:0 7px}}
+#zbSnack svg{width:110px;height:90px;stroke:none}
+#zbBook svg{width:119px;height:63px;stroke:none}
+body.walking:has(#zbScore:not([hidden])) #courtPlay{bottom:8px;font-size:12px;padding:7px 12px}
+@media(min-width:1000px) and (min-height:600px) and (pointer:fine){
+ body.walking:not(.inMatch):has(#zbExtra:not([hidden])) #zbFloor:not([hidden]),
+ body.walking:not(.inMatch):has(#climate[aria-expanded=false]) #zbFloor:not([hidden]){left:28px;transform:none;top:158px}
+}
+@media(max-height:540px) and (min-width:716px){
+ body.walking:not(.inMatch) #zbNearby:not([hidden]){bottom:39px;left:auto;right:108px;transform:none;align-items:flex-end}
+}
+@media(max-height:540px) and (max-width:715px){
+ body.walking:not(.inMatch) #zbNearby:not([hidden]){bottom:38px}
+}
+@media(max-height:540px){#zbLink.live #zbTip{top:103px;font-size:12px;padding:6px 11px}}
+@media(min-height:541px) and (max-width:810px){#zbLink.live #zbTip{top:225px;font-size:12px;padding:6px 11px}}
+
 #zbNearby,#zbFloor{position:fixed;pointer-events:none;display:none;color:white;font-size:14px;z-index:4}
 .walking:not(.inMatch) #zbNearby:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:6px;left:50%;transform:translateX(-50%);bottom:91px}
 .walking:not(.inMatch) #zbFloor:not([hidden]){display:block;top:19%;left:50%;transform:translateX(-50%);background:#183734db;border-radius:24px;padding:7px 13px;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis}
@@ -3121,6 +3161,49 @@ function createWalker(T){
     }
   }
   const gear=[];
+  let textbook,packet,biscuit;
+  function deskPose(kind,t){
+    if(kind===9&&!textbook){
+      textbook=joint(torso,0,.29,-.415);
+      textbook.name='课本';
+      for(const s of [-1,1]){
+        const page=joint(textbook,0,0,0);page.rotation.z=.146*s;
+        block(page,'#167473',s*.101,-.015,0,.209,.011,.262);
+        block(page,'#fff9de',s*.099,0,0,.197,.021,.252);
+        block(page,'#247c75',s*.084,.012,-.096,.124,.003,.013);
+        for(let i=0;i<6;i++)block(page,'#809899',s*.097,.012,-.058+.026*i,i===5?.093:.146,.002,.005)
+      }
+      block(textbook,'#bd452d',.037,.013,.1,.017,.004,.092)
+    }
+    if(kind===10&&!packet){
+      packet=joint(limbs[0].elbow,0,-.316,0);packet.name='曲奇';
+      packet.rotation.x=-1.98;
+      block(packet,'#df5529',0,.017,0,.153,.202,.07);
+      for(const y of [-.079,.118])block(packet,'#ffbf4c',0,y,0,.175,.024,.087);
+      oval(packet,'#ffe396',0,.025,-.037,.114,.099,.022);
+      biscuit=joint(limbs[1].elbow,0,-.366,0);
+      oval(biscuit,'#dfa15a',0,0,0,.085,.086,.023);
+      for(const [x,y] of [[0,-.022],[-.019,.01],[.019,.013]])oval(biscuit,'#6e3e27',x,y,0,.014,.014,.027)
+    }
+    if(textbook)textbook.visible=kind===9;
+    if(packet)packet.visible=biscuit.visible=kind===10;
+    if(kind===9){
+      const nod=Math.cos(t*Math.PI*2);
+      textbook.rotation.x=.74+.03*nod;
+      head.rotation.x=-.49+.028*nod;head.rotation.y=.135*Math.sin(t*Math.PI*2);
+      for(const {arm,elbow,s} of limbs){
+        arm.rotation.set(.51+.018*nod,0,-.059*s);elbow.rotation.x=1.5
+      }
+    }
+    if(kind===10){
+      const bite=T.MathUtils.smoothstep(t,.07,.45)*(1-T.MathUtils.smoothstep(t,.55,.88));
+      head.rotation.x=-.18+.14*bite+.035*Math.sin(t*12*Math.PI);
+      limbs[0].arm.rotation.set(.44,-.23,-.03);limbs[0].elbow.rotation.x=1.54;
+      limbs[1].arm.rotation.set(.57+.59*bite,.41+.21*bite,-.14*bite);
+      limbs[1].elbow.rotation.x=1.45+.71*bite;
+      biscuit.visible=t<.54||t>.89
+    }
+  }
   function playPose(kind,t,tool){
     if(tool&&!gear[tool]){
       const stick=gear[tool]=joint(limbs[1].elbow,0,-.296,0);
@@ -3141,13 +3224,35 @@ function createWalker(T){
       }
     }
     gear.forEach((g,i)=>g.visible=i===tool);
-    if(kind===6){
+    if(textbook)textbook.visible=false;
+    if(packet)packet.visible=biscuit.visible=false;
+    if(kind===6||kind===9||kind===10){
       hips.position.y=.552;torso.rotation.set(-.035,0,0);
       for(const {thigh,knee,shoe,arm,elbow,s} of limbs){
         thigh.rotation.x=1.52;knee.rotation.x=-1.47;shoe.rotation.x=-.05;
         arm.rotation.set(.44,0,s*.09);elbow.rotation.x=1.02
       }
+      deskPose(kind,t);return
+    }
+    if(kind===7&&tool){
+      const hand=limbs[1],bird=tool===2;
+      const lift=T.MathUtils.smoothstep(t,0,.28),strike=T.MathUtils.smoothstep(t,.28,.57);
+      const v=1-T.MathUtils.smoothstep(t,.58,1);
+      const wind=(lift-strike)*v,follow=strike*v;
+      torso.rotation.x+=wind*.19-follow*.38;
+      torso.rotation.y+=-.54*wind+.86*follow;
+      hips.position.y+=(bird?.155:.038)*Math.sin(Math.PI*t);
+      hand.arm.rotation.set(.47+(bird?2.31:1.43)*wind+.34*follow,-.8*wind+.91*follow,.47+.52*wind-.32*follow);
+      hand.elbow.rotation.x=.73+.43*wind-.49*follow;
+      limbs[0].arm.rotation.x=.78*wind-.56*follow;
+      limbs[0].arm.rotation.z=-.14-.59*lift*v;
+      gear[tool].rotation.x=(bird?.38:.16)-.48*follow;
       return
+    }
+    if(kind===8){
+      const v=Math.sin(t*Math.PI);
+      limbs[0].thigh.rotation.x+=.54*v;limbs[0].knee.rotation.x-=.17*v;
+      limbs[0].shoe.rotation.x-=.27*v
     }
     if(tool){
       const h=limbs[1],v=Math.sin(Math.PI*t),bird=tool===2;
@@ -3380,14 +3485,16 @@ function createThrowGame({pit,courts}){
     b.x=p.x+.4*dx;b.z=p.z+.4*dz;b.y=b.field.y+1.84;
     b.x0=b.x;b.z0=b.z;b.vx=dx*speed;b.vz=dz*speed;b.vy=speed*gradient;
     b.until=now+(b.put?5000:8000);b.last=now;b.state='flying';
-    b.hoop=guide.hoop;pressed=null;held=null;
+    b.hoop=guide.hoop;
+    b.shotValue=!b.put&&b.hoop&&Math.hypot(p.x-b.hoop.x,p.z-b.hoop.z)>(12.3+.27)*.525+.0005?3:2;
+    pressed=null;held=null;
     return {b,phase,level,angle:guide.angle}
   }
   function hoopContact(b,previousY,events){
     const h=b.hoop,dx=b.x-h.x,dz=b.z-h.z,dy=b.y-h.y;
     const d=Math.hypot(dx,dz);
     if(previousY>h.y&&dy<=0&&d<h.r-b.r&&!b.scored&&!b.landed){
-      b.scored=true;score++;events.push({b,text:'进球！ · 累计 '+score+' 球'})
+      b.scored=true;score+=b.shotValue;events.push({b,text:b.shotValue+' 分命中！ · 累计 '+score+' 分'})
     }
     // Rim as a torus and a flat backboard. Reverse only the incoming normal.
     const gap=d-h.r,n=Math.hypot(gap,dy);
@@ -5695,7 +5802,37 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 </script>
 <div id="zbFloor" hidden></div>
-<div id="zbNearby" hidden><span id="zbNearText"></span><div><button id="zbDo"></button><button id="zbAlt"></button></div></div>
+<div id="zbScore" class="zbInPlay" hidden role="status" aria-label="本场比分">
+  <span id="zbScoreField"></span><span id="zbScoreNorth"></span>
+  <b id="zbScoreN">0</b><i>:</i><b id="zbScoreS">0</b><span id="zbScoreSouth"></span>
+</div>
+<div id="zbBook" class="zbInPlay" hidden>
+  <section><small>数学　／　几何</small><strong>勾股定理</strong>
+    <svg viewBox="0 0 130 71" width="119" height="63" aria-label="直角三角形">
+      <path d="M25 9 V57 H107Z" fill="#e0efdf" stroke="#227367" stroke-width="1.7"/><path d="M25 49H33V57" fill="none" stroke="#227367"/>
+      <g font-size="14" font-style="italic" fill="#1e554f"><text x="11" y="38">a</text><text x="63" y="70">b</text><text x="67" y="26">c</text></g>
+    </svg>
+  </section>
+  <section><small>第一节　／　例 1</small><strong>a² + b² = c²</strong>
+    两直角边长为 3 和 4，斜边长是多少？
+    <em>c = √(3² + 4²) = 5</em>
+  </section>
+</div>
+<div id="zbSnack" class="zbInPlay" hidden>
+  <svg viewBox="0 0 120 100" width="110" height="90" aria-label="曲奇饼干">
+    <g transform="rotate(-12 49 55)">
+      <path d="M18 24H78L74 59L78 91H18L22 59Z" fill="#ce562c" stroke="#ffdea4" stroke-width="2"/>
+      <path d="M18 28H78M18 86H78" stroke="#fecd62" stroke-width="6"/>
+      <path d="M22 56Q49 30 74 52V72Q49 60 22 75Z" fill="#ffe8ac"/>
+      <text x="48" y="62" fill="#7c301d" font-size="15" font-weight="bold" text-anchor="middle">曲奇</text>
+    </g>
+    <g class="zbBite">
+      <path d="M68 11Q80 17 85 7Q85 18 98 17Q91 27 102 33A22 22 0 1 1 68 11Z" fill="#efb563" stroke="#915428" stroke-width="2"/>
+      <path d="M68 25l4 3m12 10 4-1m-21 4 3-2m12-15 2 1" stroke="#71381e" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </svg>
+</div>
+<div id="zbNearby" hidden><span id="zbNearText"></span><div><button id="zbDo"></button><button id="zbAlt"></button><button id="zbExtra" hidden></button></div></div>
 
 <script>
 function buildPlayWorld(T,scene,campus,roam,tip){
@@ -5869,16 +6006,30 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     ctx.fillText('a',743,263);ctx.fillText('b',974,459);ctx.fillText('c',1016,244);
     const map=new T.CanvasTexture(board);map.colorSpace=T.SRGBColorSpace;
     const plane=new T.Mesh(new T.PlaneGeometry(4.04,1.697),new T.MeshBasicMaterial({map}));
-    plane.position.set(0,1.65,-12.35);decor.add(plane)
+    plane.position.set(0,1.65,-12.35);decor.add(plane);
+    const plaque=document.createElement('canvas');plaque.width=1664;plaque.height=200;
+    const pen=plaque.getContext('2d');
+    pen.fillStyle='#fff9e9';pen.fillRect(0,0,1664,200);
+    pen.strokeStyle='#b98a4e';pen.lineWidth=5;pen.strokeRect(10,10,1644,180);
+    pen.fillStyle='#ce1d18';pen.font='900 147px "STKaiti","KaiTi","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+    pen.textAlign='center';pen.textBaseline='middle';
+    const motto='惜时问学 守道向善';
+    let pos=136;
+    for(const ch of motto){if(ch===' '){pos+=132;continue}pen.fillText(ch,pos,104);pos+=180}
+    const letters=new T.CanvasTexture(plaque);letters.colorSpace=T.SRGBColorSpace;letters.anisotropy=4;
+    const sign=new T.Mesh(new T.PlaneGeometry(3.08,.37),new T.MeshBasicMaterial({map:letters}));
+    sign.position.set(0,2.814,-12.243);decor.add(sign);
+    wallArt(0,2.814,-12.304,3.13,.414,.105,'#88432e');
+    for(const x of [-1.21,1.21])wallArt(x,3.085,-12.34,.017,.14,.021,'#866040')
   }
   wallArt(-.53,.845,-12.275,.095,.033,.036,'#ffffff');
   wallArt(1.22,.87,-12.265,.2,.068,.093,'#c99965');
   const clock=new T.Mesh(new T.CircleGeometry(.187,40),new T.MeshBasicMaterial({color:0xfaf7e9}));
-  clock.position.set(0,2.75,-12.33);decor.add(clock);
+  clock.position.set(-2.107,2.89,-12.33);decor.add(clock);
   const rim=new T.Mesh(new T.TorusGeometry(.185,.015,6,40),standard('#31423f'));
   rim.position.copy(clock.position);decor.add(rim);
-  wallArt(.0,2.819,-12.31,.013,.138,.013,'#1f2d29');
-  wallArt(-.045,2.718,-12.31,.014,.111,.014,'#1f2d29').rotation.z=-.98;
+  wallArt(-2.107,2.959,-12.31,.013,.138,.013,'#1f2d29');
+  wallArt(-2.152,2.858,-12.31,.014,.111,.014,'#1f2d29').rotation.z=-.98;
   // Side windows and cloth folds are local to the visible classroom.
   const fixtures=new Map();
   function fixture(color,x,y,z,w,h,d){
@@ -5914,9 +6065,9 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   }
   textile.setAttribute('position',new T.Float32BufferAttribute(folds,3));textile.setIndex(indices);textile.computeVertexNormals();
   decor.add(new T.Mesh(textile,cloth));
-  fixture('#f6f6f3',1.716,2.737,-12.229,1.17,.337,.25);
-  fixture('#44525a',1.716,2.625,-12.091,1.087,.055,.014);
-  fixture('#38a795',2.143,2.763,-12.094,.059,.031,.012);
+  fixture('#f6f6f3',2.14,2.891,-12.229,1.17,.337,.25);
+  fixture('#44525a',2.14,2.779,-12.091,1.087,.055,.014);
+  fixture('#38a795',2.567,2.917,-12.094,.059,.031,.012);
   fixture('#ba8052',0,1.95,-.23,1.87,1.18,.048);
   fixture('#247068',0,1.95,-.265,1.76,1.076,.027);
   for(let i=0;i<5;i++)fixture(i%2?'#f3dc98':'#f6f4ea',-.652+i*.325,2.019,-.29,.247,.433,.013);
@@ -5989,10 +6140,12 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   pitches.forEach(f=>newGame('foot',f));
   const hosts=games.map(g=>({i:g.i})),acks=new Map(),users=new Map(),taken=new Map(),motions=new Map();
   let meSeat=-1,beforeSeat=null,seq=0,lastTime=0,msg=null,received=-1,nowS=0;
-  const seated=new Map(),acting=new Map();
+  const seated=new Map(),acting=new Map(),activities=new Map(),habits=new Map();
+  let localActivity=0;
+  function unseat(id){taken.delete(id);activities.delete(id)}
   function reset(b){
     const g=games[b.i];
-    Object.assign(b,g.start,{vx:0,vy:0,vz:0,rest:true,owner:-1,last:-1,wait:0,age:0,scored:false,bounces:0,rally:0})
+    Object.assign(b,g.start,{vx:0,vy:0,vz:0,rest:true,owner:-1,last:-1,wait:0,age:0,scored:false,bounces:0,rally:0,from:0,tapped:false,nextTap:0,value:0,targetSide:0})
   }
   hosts.forEach(reset);
   function feedback(b,str){msg=[++seq,b.i,str,nowS+2.4]}
@@ -6031,53 +6184,124 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     b.age=0;b.owner=-1;b.rest=false;b.scored=false;b.bounces=0;
     return Math.atan2(b.vx,-b.vz)
   }
+  // The host rolls once per accepted attempt. A fresh snapshot never rerolls a shot.
+  const roll=()=>Math.random();
+  function chance(kind,d,smash=false,pass=false){
+    const [near,fall]=pass?[3,kind==='foot'?19:12]:
+      ({foot:[1.2,.8],basket:[3.2,9],bird:[1,2.4],table:[.8,1.5]})[kind];
+    return (smash?.5:.8)/(1+Math.max(0,d-near)/fall)
+  }
+  const closeHoop=(f,p)=>f.hoops.reduce((a,h)=>dist(h,p)<dist(a,p)?h:a);
+  const shotValue=(p,h)=>dist(p,h)>(12.3+.27)*scale+.0005?3:2;
+  const past=new Map(),record=games.map(()=>[0,0]),totals=games.map(()=>[0,0]);
+  const sides=(t)=>t==='basket'?['北筐','南筐']:t==='foot'?['北门','南门']:['北方','南方'];
+  function award(b,side,n,reason){
+    const k=side<0?0:1;
+    record[b.i][k]+=n;
+    feedback(b,reason+' · '+sides(games[b.i].kind)[k]+' +'+n)
+  }
+  function endRally(b,winner,reason){
+    if(!b.rally)return;
+    award(b,winner,1,reason);
+    b.rally=0;b.rest=true;b.wait=.48;
+    const game=games[b.i];
+    if(game.kind==='table'&&Math.abs(b.z-game.f.z)<1.62)b.z=game.f.z+(b.z<game.f.z?-1:1)*1.72;
+    b.vx=b.vy=b.vz=0;b.y=games[b.i].g+games[b.i].r
+  }
+  function animateHit(p,motion,angle){
+    motions.set(p.slot,[++seq,p.slot,motion,round(angle),nowS+(motion===8?.26:.57)])
+  }
+  // Sweep the moving foot along the last short walking segment. Warps do not count.
+  function dribble(people,dt){
+    const moves=[];
+    for(const row of people){
+      const id=row.slot,p=point(row.p),prev=past.get(id);
+      if(taken.has(id)||row.p[4]>.09){past.delete(id);continue}
+      if(!prev||prev.user!==row.id){past.set(id,{...p,user:row.id,time:nowS});continue}
+      const len=dist(prev,p),elapsed=nowS-prev.time;
+      if(len<.008&&elapsed<.18)continue;
+      past.set(id,{...p,user:row.id,time:nowS});
+      if(!dt||len<.008||elapsed<=0||elapsed>.4||len>Math.min(1.65,elapsed*6.8+.15)||Math.abs(p.y-prev.y)>.25)continue;
+      moves.push({p,prev,id,len,speed:clamp(len/elapsed,.7,5.3),x:(p.x-prev.x)/len,z:(p.z-prev.z)/len})
+    }
+    if(!moves.length)return;
+    for(const b of hosts){
+      const g=games[b.i];
+      if(g.kind!=='foot'||b.wait>0||b.y-g.g>g.r+.16||Math.hypot(b.vx,b.vz)>7)continue;
+      let best=.81,hit;
+      for(const m of moves){
+        if(Math.abs(m.p.y-g.g)>.42||!onField(g,m.p,.4))continue;
+        const dx=b.x-m.prev.x,dz=b.z-m.prev.z,dot=dx*m.x+dz*m.z;
+        if(dot<-.03||Math.abs(dx*m.z-dz*m.x)>.62)continue;
+        const along=clamp(dot,0,m.len),d=Math.hypot(dx-along*m.x,dz-along*m.z);
+        if(d<best){best=d;hit=m}
+      }
+      if(!hit)continue;
+      const {p,x,z,speed,id}=hit;
+      const v=speed+.42+clamp(.62-((b.x-p.x)*x+(b.z-p.z)*z),0,.72)*1.8;
+      const side=clamp(((b.x-p.x)*z-(b.z-p.z)*x)*2,-.85,.85);
+      b.tapped=true;b.vx=x*v-side*z;b.vz=z*v+side*x;b.vy=0;b.age=0;b.last=id;b.rest=false;
+      if((b.nextTap||0)<=nowS){animateHit({slot:id},8,Math.atan2(x,-z));b.nextTap=nowS+.32}
+    }
+  }
   function strike(b,p,action,people){
-    const g=games[b.i],{kind:t,f}=g;
-    if(!validReach(g,b,p,.62)||b.wait>0)return;
+    const g=games[b.i],{kind:t,f}=g,smash=action==='smash',racket=t==='bird'||t==='table';
+    if((smash&&!racket)||!validReach(g,b,p,.62)||b.wait>0)return;
     if(b.owner<0&&t==='basket'&&hosts.some(v=>v.owner===p.slot))return;
     const side=p.z>=f.z?1:-1;
     let angle=p.yaw,motion=0;
-    if(t==='bird'||t==='table'){
-      if(!b.rest&&b.last===p.slot&&b.age<.65)return;
+    if(racket){
+      if(!b.rest&&(b.from===side||b.last===p.slot&&b.age<.65))return;
       const table=t==='table';
+      motion=smash?7:table?1:2;
+      if(roll()>=chance(t,dist(b,p),smash)){
+        animateHit(p,motion,side===1?0:PI);
+        if(!b.rally)b.rally=1;
+        endRally(b,-side,smash?'扣杀失误':'挥拍落空');return
+      }
       const opponent=people.map(row=>point(row.p)).find(o=>onField(g,o)&&side*(o.z-f.z)<-.32);
       const tx=f.x+clamp((opponent?.x??f.x)-f.x+(action==='side'?.44:0),table?-.48:-2.2,table?.48:2.2);
       const a=table?1.64:clamp(Math.abs(p.z-f.z),1.65,6.3);
       b.x=clamp(p.x,f.x-(table?.58:2.7),f.x+(table?.58:2.7));
-      b.z=f.z+side*(a-.12);b.y=g.g+(table?1.14:1.5);
+      b.z=f.z+side*(a-.12);b.y=g.g+(table?(smash?1.48:1.14):(smash?2.96:1.5));
+      b.from=side;
       if(table){
-        angle=launch(b,{x:tx,z:f.z-side*.88},.61,g.g+.76+g.r);
-        motion=1
+        angle=launch(b,{x:tx,z:f.z-side*.88},smash?.35:.61,g.g+.76+g.r)
       }else{
         const span=clamp(Math.abs((opponent?.z??f.z-side*4.3)-f.z),2.5,6.1);
-        angle=launch(b,{x:tx,z:f.z-side*span},action==='side'?1.06:1.36,g.g+1.12);
-        motion=2
+        angle=launch(b,{x:tx,z:f.z-side*span},smash?.69:action==='side'?1.06:1.36,g.g+(smash?.68:1.12))
       }
-      b.rally++;feedback(b,b.rally===1?labels[t]+' · 发球':'连续回击 '+(b.rally-1)+' 次')
+      b.rally++;feedback(b,smash?'扣杀！':b.rally===1?labels[t]+' · 发球':'连续回击 '+(b.rally-1)+' 次')
     }else if(t==='basket'){
       if(b.owner<0){
-        b.owner=p.slot;b.rest=false;b.wait=.14;b.last=p.slot;b.age=0;
+        b.owner=p.slot;b.rest=false;b.wait=.14;b.last=p.slot;b.age=0;b.value=0;
         feedback(b,'已接球 · 靠近篮筐投篮');return
       }
       const pass=action==='side',friend=pass&&nearest(p,t,b,people);
-      const target=pass?(friend||{x:p.x+Math.sin(angle)*5,z:p.z-Math.cos(angle)*5}):
-        f.hoops.reduce((a,h)=>dist(h,p)<dist(a,p)?h:a);
+      const target=pass?(friend||{x:p.x+Math.sin(angle)*5,z:p.z-Math.cos(angle)*5}):closeHoop(f,p);
       const d=dist(p,target);
-      if(!pass&&d>10.2){feedback(b,'离篮筐太远，再靠近一点');return}
       angle=Math.atan2(target.x-p.x,p.z-target.z);
       b.x=p.x+.36*Math.sin(angle);b.z=p.z-.36*Math.cos(angle);b.y=g.g+1.64;
-      launch(b,target,pass?clamp(d/8,.55,1.34):.91+d*.053,pass?g.g+1.12:target.y);
+      const ok=roll()<chance(t,d,false,pass);
+      b.value=ok&&!pass?shotValue(p,target):0;
+      b.targetSide=target.side;
+      const end=ok?target:{x:target.x+Math.cos(angle)*(pass?2.1:.89),z:target.z+Math.sin(angle)*(pass?2.1:.89)};
+      launch(b,end,pass?clamp(d/8,.55,1.34):.91+d*.053,pass?g.g+1.12:target.y);
+      if(!ok)feedback(b,pass?'传球偏了':'投篮偏了');
       motion=3
     }else{
-      const friend=action==='side'&&nearest(p,t,b,people);
-      const d=friend?dist(b,friend):0;
+      const pass=action==='side',friend=pass&&nearest(p,t,b,people);
+      const d=friend?dist(b,friend):pass?6:dist(b,p);
       if(friend)angle=Math.atan2(friend.x-b.x,b.z-friend.z);
-      const speed=action==='side'?(friend?clamp(Math.sqrt(5*d)+1,4,14):7):f.halfLength>20?18.2:11.4;
-      b.vx=Math.sin(angle)*speed;b.vz=-Math.cos(angle)*speed;b.vy=action==='side'?.48:2.96;
+      if(roll()>=chance(t,d,false,pass)){
+        b.wait=.32;animateHit(p,4,angle);feedback(b,'踢空了');return
+      }
+      const speed=pass?(friend?clamp(Math.sqrt(5*d)+1,4,14):7):f.halfLength>20?18.2:11.4;
+      b.tapped=false;b.vx=Math.sin(angle)*speed;b.vz=-Math.cos(angle)*speed;b.vy=pass?.48:2.96;
       b.rest=false;b.age=0;b.scored=false;motion=4
     }
-    b.last=p.slot;b.wait=.2;
-    motions.set(p.slot,[++seq,p.slot,motion,round(angle),nowS+.57])
+    b.last=p.slot;b.wait=t==='foot'?.36:.2;
+    animateHit(p,motion,angle)
   }
   function integrate(b,dt,people){
     const g=games[b.i],{kind:t,f,r}=g;
@@ -6095,13 +6319,16 @@ function buildPlayWorld(T,scene,campus,roam,tip){
       b.x+=b.vx*h;b.z+=b.vz*h;b.y+=b.vy*h-4.905*h*h;b.vy-=9.81*h;
       if(t==='foot'&&!onField(g,b)){
         const a=(b.x-f.x)*f.ca+(b.z-f.z)*f.sa;
-        feedback(b,Math.abs(a)<(f.halfLength>20?3.66:1.5)&&b.y-g.g<(f.halfLength>20?2.44:2.02)?'足球进门！中圈开球':'出界 · 中圈开球');
+        const end=(b.z-f.z)*f.ca-(b.x-f.x)*f.sa;
+        if(Math.abs(end)>f.halfLength&&Math.abs(a)<(f.halfLength>20?3.66:1.5)&&b.y-g.g<(f.halfLength>20?2.44:2.02))
+          award(b,end,1,'足球进门！');
+        else feedback(b,'出界 · 中圈开球');
         reset(b);return
       }
       if(t==='basket'){
         for(const hoop of f.hoops){
-          if(!b.scored&&y>hoop.y&&b.y<=hoop.y&&dist(b,hoop)<.205){
-            b.scored=true;b.vx*=.12;b.vz*=.12;feedback(b,'空心入网！ +2 分')
+          if(!b.scored&&b.value>0&&b.targetSide===hoop.side&&y>hoop.y&&b.y<=hoop.y&&dist(b,hoop)<.205){
+            b.scored=true;b.vx*=.12;b.vz*=.12;award(b,hoop.side,b.value,b.value===3?'三分命中！':'两分命中！')
           }
           const plane=hoop.boardZ-hoop.side*r;
           if((z-plane)*hoop.side<0&&(b.z-plane)*hoop.side>=0&&Math.abs(b.x-hoop.x)<.94&&Math.abs(b.y-hoop.y-.37)<.69){
@@ -6110,31 +6337,39 @@ function buildPlayWorld(T,scene,campus,roam,tip){
         }
       }
       if(t==='bird'||t==='table'){
-        if((z-f.z)*(b.z-f.z)<0&&b.y-g.g<(t==='bird'?1.55:.925)+r){
-          b.vz*=-.25;b.vy=Math.min(0,b.vy);b.z=z
+        if((z-f.z)*(b.z-f.z)<=0&&z!==b.z&&b.y-g.g<(t==='bird'?1.55:.925)+r){
+          b.z=z;endRally(b,-b.from,'触网落地');return
         }
         const desk=g.g+.76+r;
         if(t==='table'&&y>=desk&&b.y<=desk&&Math.abs(b.x-f.x)<.77&&Math.abs(b.z-f.z)<1.38){
-          b.y=desk;b.vy*=-.78;b.vz*=.85;b.bounces++
+          b.y=desk;b.vy*=-.78;b.vz*=.85;b.bounces++;
+          if(b.bounces>1){endRally(b,b.from,'二次落台');return}
         }
       }
-      if(!onField(g,b,.6)||b.age>14){reset(b);return}
+      if(!onField(g,b,.6)||b.age>14){
+        if(b.rally)endRally(b,t==='table'&&b.bounces?b.from:-b.from,b.bounces?'未接到球':'出界');
+        reset(b);return
+      }
       if(b.y<=g.g+r){
         b.y=g.g+r;
-        if(t==='bird'){b.rest=true;b.rally=0;return}
+        if(t==='bird'||t==='table'){
+          const inside=t==='table'?b.bounces>0:Math.abs(b.x-f.x)<=3.05&&Math.abs(b.z-f.z)<=6.7&&(b.z-f.z)*b.from<0;
+          endRally(b,inside?b.from:-b.from,inside?'未接到球':'出界');return
+        }
+        if(t==='basket')b.value=0;
         const bounce=t==='basket'?.58:t==='table'?.43:.34;
         if(b.vy<-.72){b.vy*=-bounce;b.vx*=.82;b.vz*=.82}
         else{
           b.vy=0;
           const speed=Math.hypot(b.vx,b.vz);
           if(speed<.075){b.rest=true;b.rally=0;return}
-          const k=Math.max(0,1-(t==='foot'?2.21:3.55)*h/speed);
+          const k=Math.max(0,1-(t==='foot'?(b.tapped?Math.max(2.21,speed*2.8):2.21):3.55)*h/speed);
           b.vx*=k;b.vz*=k
         }
       }
     }
   }
-  const verbs=['hit','side','door','sit','stand','reset'];
+  const verbs=['hit','side','door','sit','stand','reset','desk','smash'];
   function validate(c){
     if(!Array.isArray(c)||c.length!==4||!Number.isSafeInteger(c[0])||c[0]<1||!verbs.includes(c[1])||
        !Number.isSafeInteger(c[2])||!Number.isFinite(c[3])||Math.abs(c[3])>7)return null;
@@ -6146,7 +6381,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     const active=new Set(people.map(p=>p.slot));
     for(const [id,prior] of users){
       if(!active.has(id)||people.find(x=>x.slot===id)?.id!==prior){
-        users.delete(id);taken.delete(id);motions.delete(id);acks.delete(id);
+        users.delete(id);unseat(id);past.delete(id);motions.delete(id);acks.delete(id);
         for(const b of hosts)if(b.owner===id)reset(b)
       }
     }
@@ -6154,10 +6389,14 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     for(const row of people){
       const id=row.slot,c=validate(row.cmd),p=point(row.p);p.slot=id;
       users.set(id,row.id);
-      if(taken.has(id)&&dist(p,seatPos(taken.get(id)))>2.1)taken.delete(id);
+      if(taken.has(id)&&dist(p,seatPos(taken.get(id)))>2.1)unseat(id);
       if(!c||c[0]<=(acks.get(id)||0))continue;
       const [n,v,i,yaw]=c;acks.set(id,n);p.yaw=yaw;
-      if(v==='stand'){taken.delete(id);continue}
+      if(v==='stand'){unseat(id);continue}
+      if(v==='desk'){
+        if(taken.has(id)&&i>=0&&i<=2){if(i)activities.set(id,i);else activities.delete(id)}
+        continue
+      }
       if(taken.has(id))continue;
       if(v==='door'){
         const d=doors[i];
@@ -6179,18 +6418,22 @@ function buildPlayWorld(T,scene,campus,roam,tip){
         }else strike(hosts[i],p,v,people)
       }
     }
+    dribble(people,dt);
+    const scores=[];
+    record.forEach(([a,b],i)=>{if(a||b)scores.push([i,a,b])});
     const balls=[];
     for(const b of hosts){
       const home=games[b.i].start;
       if(b.rest&&b.x===home.x&&b.z===home.z)continue;
       balls.push([b.i,round(b.x),round(b.y),round(b.z),b.owner,+b.rest,b.last])
     }
-    return {balls,doors:[...open],seats:[...taken],motion:[...motions.values()].filter(x=>x[4]>nowS).map(x=>x.slice(0,4)),
+    return {balls,scores,activities:[...activities],doors:[...open],seats:[...taken],motion:[...motions.values()].filter(x=>x[4]>nowS).map(x=>x.slice(0,4)),
       msg:msg&&msg[3]>nowS?msg.slice(0,3):null,ack:[...acks]}
   }
   let ignoreSeat=false;
   function occupy(id){
     if(meSeat===id)return;
+    localActivity=0;
     const prior=beforeSeat;
     if(id>=0){
       const a=seatPos(id),p=roam.position;
@@ -6205,7 +6448,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   }
   function standForTravel(){
     if(online&&(meSeat>=0||pending?.[1]==='sit')){ignoreSeat=true;issue('stand',0)}
-    meSeat=-1;beforeSeat=null
+    meSeat=-1;beforeSeat=null;localActivity=0
   }
   function receive(data,me){
     if(!online||!data||!Array.isArray(data.balls)||!Array.isArray(data.doors)||!Array.isArray(data.seats)||
@@ -6215,6 +6458,16 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     setDoors(data.doors.slice(0,doors.length).filter(i=>validIndex(i,doors.length)));
     seated.clear();
     for(const r of data.seats.slice(0,8))if(Array.isArray(r)&&validIndex(r[0],8)&&validIndex(r[1],doors.length*perRoom))seated.set(r[0],r[1]);
+    habits.clear();
+    if(Array.isArray(data.activities))for(const a of data.activities.slice(0,8)){
+      if(Array.isArray(a)&&seated.has(a[0])&&(a[1]===1||a[1]===2))habits.set(a[0],a[1])
+    }
+    totals.forEach(v=>v.fill(0));
+    if(Array.isArray(data.scores))for(const r of data.scores.slice(0,games.length)){
+      if(Array.isArray(r)&&r.length===3&&validIndex(r[0],games.length)&&r.every(x=>Number.isSafeInteger(x)&&x>=0)){
+        totals[r[0]][0]=r[1];totals[r[0]][1]=r[2]
+      }
+    }
     if(pending&&data.ack.some(a=>Array.isArray(a)&&a[0]===me&&a[1]===pending[0])){
       if(pending[1]==='sit'&&seated.get(me)!==pending[2])tip('这把椅子暂时不能坐，换一把试试');
       if(pending[1]==='stand')ignoreSeat=false;
@@ -6252,6 +6505,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
       change(i,!open.has(i))
     }
     if(v==='sit')occupy(i);
+    if(v==='desk'&&meSeat>=0)localActivity=i;
     if(v==='stand')occupy(-1)
   }
   function fieldAt(p){
@@ -6266,10 +6520,11 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   function pose(who,id,p){
     const sitting=online?seated.has(id):meSeat>=0;
     if(sitting){
-      who.root.rotation.y=0;who.playPose(6,0,0);return
+      const mode=online?habits.get(id):localActivity;
+      who.root.rotation.y=0;who.playPose(mode===1?9:mode===2?10:6,(performance.now()/2400+Math.max(0,id)*.21)%1,0);return
     }
     if(!online){who.playPose(0,0,0);return}
-    const g=fieldAt(p),m=acting.get(id),age=m?(performance.now()-m.start)/530:2;
+    const g=fieldAt(p),m=acting.get(id),age=m?(performance.now()-m.start)/(m.kind===8?285:530):2;
     const tool=g?.kind==='bird'?2:g?.kind==='table'?1:0;
     if(m&&age<1){
       who.root.rotation.y=-m.angle;who.playPose(m.kind,clamp(age,0,1),tool)
@@ -6277,28 +6532,40 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   }
   const marker=add(scene,new T.RingGeometry(.24,.275,28),ringMat);
   marker.visible=false;marker.rotation.x=-PI/2;
-  const near=el('Nearby'),main=el('Do'),other=el('Alt'),floor=el('Floor'),desc=el('NearText');
+  const extra=el('Extra'),score=el('Score'),book=el('Book'),snack=el('Snack'),near=el('Nearby'),main=el('Do'),other=el('Alt'),floor=el('Floor'),desc=el('NearText');
   let previous='';
   function hide(){
-    near.hidden=floor.hidden=true;marker.visible=false;context=null;
+    score.hidden=book.hidden=snack.hidden=near.hidden=floor.hidden=true;marker.visible=false;context=null;
     roomProps.visible=false
   }
-  function show(label,text,act,text2,act2){
-    context=[act,act2];near.hidden=false;
-    const k=label+text+text2;
+  function showScore(g){
+    const [a,b]=totals[g.i],labels=sides(g.kind);
+    score.hidden=false;
+    const line=[gameName(g),labels[0],a,b,labels[1]];
+    const key=line.join('|');
+    if(score._key!==key){
+      score._key=key;
+      ['Field','North','N','S','South'].forEach((k,i)=>el('Score'+k).textContent=line[i])
+    }
+  }
+  function show(label,text,act,text2,act2,text3,act3){
+    context=[act,act2,act3];near.hidden=false;
+    if(desc.textContent!==label)desc.textContent=label;
+    const k=[text,text2,text3].join('|');
     if(k===previous)return;
-    previous=k;desc.textContent=label;
-    main.innerHTML='<kbd>J</kbd>'+text;other.hidden=!act2;
-    if(act2)other.innerHTML='<kbd>H</kbd>'+text2
+    previous=k;
+    main.innerHTML='<kbd>J</kbd>'+text;other.hidden=!act2;extra.hidden=!act3;
+    if(act2)other.innerHTML='<kbd>H</kbd>'+text2;
+    if(act3)extra.innerHTML='<kbd>L</kbd>'+text3
   }
   function interact(n){
     if(!roam.active||near.hidden||!context?.[n]||document.querySelector('dialog[open]')||!el('Panel').hidden)return;
     context[n]();roam.resize()
   }
-  main.onclick=()=>interact(0);other.onclick=()=>interact(1);
+  main.onclick=()=>interact(0);other.onclick=()=>interact(1);extra.onclick=()=>interact(2);
   window.addEventListener('keydown',e=>{
     if(e.isComposing||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,[contenteditable]'))return;
-    if(e.code==='KeyJ'||e.code==='KeyH')interact(e.code==='KeyJ'?0:1)
+    if(e.code==='KeyJ'||e.code==='KeyH'||e.code==='KeyL')interact(e.code==='KeyJ'?0:e.code==='KeyH'?1:2)
   });
   function prompt(p){
     marker.visible=false;context=null;near.hidden=true;
@@ -6308,7 +6575,13 @@ function buildPlayWorld(T,scene,campus,roam,tip){
       const label=b.s.title+'　'+(b.j+1)+' 楼'+(d&&p.z<d.z-.16?' · '+d.num+' 教室':b.stair?' · 楼梯':'');
       if(floor.textContent!==label)floor.textContent=label
     }
-    if(meSeat>=0){show(seatLabel(meSeat),'起身',()=>issue('stand',0));return}
+    const mode=meSeat<0?0:online?habits.get(slot)||0:localActivity;
+    book.hidden=mode!==1;snack.hidden=mode!==2;
+    score.hidden=true;
+    if(meSeat>=0){
+      show(seatLabel(meSeat),'起身',()=>issue('stand',0),mode===1?'合上课本':'看课本',()=>issue('desk',mode===1?0:1),
+        mode===2?'收起零食':'吃零食',()=>issue('desk',mode===2?0:2));return
+    }
     if(roam.runningLap)return;
     let door,best=1.84;
     for(const r of nearbyDoors(p.x,p.z)){
@@ -6334,6 +6607,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     if(door){show(door.num+' 教室',open.has(door.i)?'关门':'开门',()=>issue('door',door.i));return}
     if(!online)return;
     const g=fieldAt(p);if(!g)return;
+    showScore(g);
     const i=g.i,t=g.kind,title=labels[t],hand=g.owner===slot&&slot>=0;
     const can=validReach(g,{...g.goal,owner:g.owner,rest:g.rest},{x:p.x,y:p.y,z:p.z,slot});
     const nearBall=dist(g.goal,p);
@@ -6341,17 +6615,24 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     const angle=Math.atan2(Math.sin(direction),Math.cos(direction));
     const hint=Math.abs(angle)>2.4?'身后':Math.abs(angle)<.58?'前方':angle>0?'右侧':'左侧';
     if(t==='basket'&&g.owner>=0&&!hand){
-      desc.textContent='队友持球 · '+nearBall.toFixed(1)+' 米';main.hidden=other.hidden=true;near.hidden=false;previous='';return
+      desc.textContent='队友持球 · '+nearBall.toFixed(1)+' 米';main.hidden=other.hidden=extra.hidden=true;near.hidden=false;previous='';return
     }
     const a=t==='basket'?hand?'投篮':'捡球':t==='foot'?'踢球':g.rest?'发球':'击球';
     const second=t==='basket'&&hand||t==='foot'?'传球':t==='bird'||t==='table'?'变线':'';
     if(can){
-      show(title+(hand?' · 自动瞄准近筐':' · '+nearBall.toFixed(1)+' 米'),a,()=>issue('hit',i),second,second?()=>issue('side',i):null)
+      const racket=t==='bird'||t==='table',h=hand?closeHoop(g.f,p):null;
+      const length=h?dist(h,p):nearBall;
+      const pct=smash=>Math.round(chance(t,length,smash)*100)+'%';
+      const aim=hand?(shotValue(p,h)+' 分球'):'';
+      const hint=hand?aim+' · ':title+' · ';
+      const rate=t==='basket'&&!hand?'':' · '+pct(false);
+      show(hint+length.toFixed(1)+' 米'+rate,a,()=>issue('hit',i),second,second?()=>issue('side',i):null,
+        racket?'扣杀 '+pct(true):'',racket?()=>issue('smash',i):null)
     }else if(g.rest){
       show(title+'在'+hint+' '+nearBall.toFixed(1)+' 米','取球',()=>issue('reset',i))
     }else{
       desc.textContent=title+'在'+hint+' '+nearBall.toFixed(1)+' 米';near.hidden=false;
-      main.hidden=other.hidden=true;previous=''
+      main.hidden=other.hidden=extra.hidden=true;previous=''
     }
   }
   function draw(dt,p,yaw,walker,visible){
@@ -6392,7 +6673,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   }
   function locate(p,id){
     const seat=seated.get(id),d=seat==null?classroomAt(p):doors[Math.floor(seat/perRoom)];
-    if(d)return schoolName(d.school)+' · '+d.num+' 教室'+(seat==null?'':' · '+seatLabel(seat));
+    if(d)return schoolName(d.school)+' · '+d.num+' 教室'+(seat==null?'':' · '+seatLabel(seat)+(habits.get(id)===1?' · 看课本':habits.get(id)===2?' · 吃零食':''));
     const b=building(p);
     if(b)return schoolName(b.s.title)+' · '+(b.j+1)+' 楼'+(b.stair||b.x>b.s.inner?'楼梯':'走廊');
     const game=fieldAt(p);
@@ -6486,6 +6767,8 @@ function buildPlayWorld(T,scene,campus,roam,tip){
   }
   function authorityReset(){
     lastTime=0;pending=null;received=-1;acks.clear();users.clear();taken.clear();motions.clear();acting.clear();
+    past.clear();activities.clear();habits.clear();localActivity=0;
+    record.forEach(v=>v.fill(0));totals.forEach(v=>v.fill(0));
     ignoreSeat=false;msg=null;hosts.forEach(reset)
   }
   function join(){
@@ -6498,7 +6781,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     authorityReset();roam.shared(false);hide()
   }
   function tick(){
-    if(changing.size||online&&(games.some(g=>!g.rest)||[...acting.values()].some(a=>performance.now()-a.start<670)))roam.resize()
+    if(localActivity||habits.size||changing.size||online&&(games.some(g=>!g.rest)||[...acting.values()].some(a=>performance.now()-a.start<670)))roam.resize()
   }
   return {places:{locate,goToPerson,games,sites,gameName,doors,schools},get inside(){return roomProps.visible&&furnished>=0&&roam.position.z<doors[furnished].z},get seated(){return meSeat>=0},command:()=>pending,validate,step,receive,pose,draw,hide,travel,tick,standForTravel,authorityReset,join,leave}
 }
@@ -6847,7 +7130,7 @@ function buildPlayWorld(T,scene,campus,roam,tip){
     if(session!==s)return;
     disconnect(s);
     const epoch=s.generation,valid=()=>s===session&&epoch===s.generation;
-    const roomId='zb-campus-play-v6-'+s.room;
+    const roomId='zb-campus-play-v7-'+s.room;
     let owner=false,upstream,guests=new Map(),last=performance.now(),clock=0;
     const config={secure:true,debug:0};
     const message='连接失败，请检查网络或换个房间重试';
